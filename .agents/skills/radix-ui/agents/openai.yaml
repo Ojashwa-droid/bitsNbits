@@ -1,0 +1,4 @@
+interface:
+  display_name: "Radix UI Primitives"
+  short_description: "Accessible behavior, your own styling"
+  default_prompt: "$radix-ui Build our Dialog, Popover and DropdownMenu components on Radix with our styles"

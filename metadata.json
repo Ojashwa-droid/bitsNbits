@@ -1,0 +1,6 @@
+{
+  "name": "ByteRecall",
+  "description": "Mobile-first flat editorial study app for GATE CSE students to upload study notes and practise MCQ and MSQ questions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

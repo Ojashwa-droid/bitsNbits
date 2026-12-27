@@ -1,0 +1,4 @@
+interface:
+  display_name: "shadcn/ui"
+  short_description: "Own your components, theme them with tokens"
+  default_prompt: "$shadcn-ui Set up shadcn/ui in this Next.js app and add button, dialog and form"

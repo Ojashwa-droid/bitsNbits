@@ -1,0 +1,4 @@
+interface:
+  display_name: "TanStack Query"
+  short_description: "Exact keys, deliberate staleTime, honest mutations"
+  default_prompt: "$tanstack-query Our project list refetches on every tab focus; set sensible staleTime and keys"

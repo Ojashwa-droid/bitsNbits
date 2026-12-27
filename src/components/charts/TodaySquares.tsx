@@ -1,0 +1,116 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { TodayGoalData, TodaySquare } from '../../types';
+
+function formatSquareLabel(sq: TodaySquare): string {
+  if (sq.status === 'correct') {
+    return `Question ${sq.index}: Correct${sq.topic ? ` (${sq.topic})` : ''}`;
+  }
+  if (sq.status === 'wrong') {
+    return `Question ${sq.index}: Wrong${sq.topic ? ` (${sq.topic})` : ''}`;
+  }
+  return `Question ${sq.index}: Remaining`;
+}
+
+export function TodaySquares({
+  todayGoal,
+  currentStreak,
+  accuracyThisWeek,
+}: {
+  todayGoal: TodayGoalData;
+  currentStreak: number;
+  accuracyThisWeek: number | null;
+}) {
+  const [readout, setReadout] = useState('');
+  const streakLabel = currentStreak === 1 ? '1-day streak' : `${currentStreak}-day streak`;
+  const accText = accuracyThisWeek === null ? '—' : `${accuracyThisWeek}% this week`;
+
+  return (
+    <section className="dash-hero" aria-label="Today’s practice goal">
+      <div className="dash-hero-top">
+        <div className="dash-hero-left">
+          <span className="kicker is-tight">Today · Daily goal</span>
+          <h1 className="dash-today-title">
+            Today <span className="dash-today-num">{todayGoal.answered}</span>
+            <span className="dash-today-denom"> / {todayGoal.target}</span>
+          </h1>
+          <div className="today-meta">
+            <span>
+              <strong>{streakLabel}</strong>
+            </span>
+            <span className="dash-sep" aria-hidden="true">
+              ·
+            </span>
+            <span>{accText}</span>
+            {todayGoal.answered > 0 && (
+              <>
+                <span className="dash-sep" aria-hidden="true">
+                  ·
+                </span>
+                <span>
+                  {todayGoal.correct} correct, {todayGoal.wrong} wrong today
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="dash-hero-action">
+          <Link className="btn btn-violet" to="/quiz">
+            Start practising →
+          </Link>
+        </div>
+      </div>
+
+      <div className="today-squares-row">
+        <div className="today-squares-grid" role="group" aria-label="Today’s 20-question progress">
+          {todayGoal.squares.map((sq) => {
+            const label = formatSquareLabel(sq);
+            const cls =
+              sq.status === 'correct'
+                ? 'today-sq is-correct'
+                : sq.status === 'wrong'
+                  ? 'today-sq is-wrong'
+                  : 'today-sq';
+            return (
+              <button
+                key={sq.index}
+                type="button"
+                className={cls}
+                aria-label={label}
+                title={label}
+                onMouseEnter={() => setReadout(label)}
+                onFocus={() => setReadout(label)}
+                onClick={() => setReadout(label)}
+                onMouseLeave={() => setReadout('')}
+                onBlur={() => setReadout('')}
+              />
+            );
+          })}
+        </div>
+        {todayGoal.answered > todayGoal.target && (
+          <span className="today-note">Goal met · showing latest {todayGoal.target}</span>
+        )}
+      </div>
+
+      <div className="today-hero-foot">
+        <div className="recall-legend today-legend" aria-label="Square legend">
+          <span className="recall-legend-item">
+            <span className="recall-swatch is-correct" aria-hidden="true" />
+            Solid = Correct
+          </span>
+          <span className="recall-legend-item">
+            <span className="recall-swatch is-wrong" aria-hidden="true" />
+            Hatched = Wrong
+          </span>
+          <span className="recall-legend-item">
+            <span className="recall-swatch" aria-hidden="true" />
+            Outlined = Remaining
+          </span>
+        </div>
+        <span className="dash-readout" aria-live="polite">
+          {readout}
+        </span>
+      </div>
+    </section>
+  );
+}

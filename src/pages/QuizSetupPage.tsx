@@ -1,0 +1,385 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { finishQuiz, getQuestions, getSubjects, getUnfinishedQuiz, startQuiz } from '../api';
+import { getUrlStateOverride } from '../api/client';
+import { Layout } from '../components/Layout';
+import { SegmentedControl } from '../components/SegmentedControl';
+import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import type { Question, QuestionFilterType, SubjectStats, UnfinishedQuizSummary } from '../types';
+
+export function QuizSetupPage() {
+  useDocumentTitle('Quiz Setup — bitsNbits');
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [subjects, setSubjects] = useState<SubjectStats[]>([]);
+  const [allQuestions, setAllQuestions] = useState<Question[]>([]);
+  const [unfinishedQuiz, setUnfinishedQuiz] = useState<UnfinishedQuizSummary | null>(null);
+  const [isEndingQuiz, setIsEndingQuiz] = useState(false);
+
+  const initialType = (searchParams.get('type') || 'MIXED').toUpperCase();
+  const [subject, setSubject] = useState(searchParams.get('subject') || 'DBMS');
+  const [topic, setTopic] = useState(searchParams.get('topic') || 'ALL');
+  const [type, setType] = useState<QuestionFilterType>(
+    initialType === 'MCQ' || initialType === 'MSQ' ? initialType : 'MIXED',
+  );
+  const [count, setCount] = useState(Number(searchParams.get('count')) || 10);
+  const [weakHint, setWeakHint] = useState('');
+
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState('');
+
+  const stateParam = searchParams.get('state') || '';
+  const weakMode = searchParams.get('mode') === 'weak';
+  const paramTopic = searchParams.get('topic');
+
+  const init = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [subjectData, questions, unfinished] = await Promise.all([
+        getSubjects(),
+        getQuestions({}),
+        getUnfinishedQuiz(),
+      ]);
+      setSubjects(subjectData.subjects);
+      setAllQuestions(questions);
+      setUnfinishedQuiz(unfinished);
+      setIsEndingQuiz(false);
+
+      if (questions.length > 0) {
+        let nextSubject = searchParams.get('subject') || 'DBMS';
+        let nextTopic = paramTopic || 'ALL';
+        let nextHint = '';
+
+        if (weakMode && !paramTopic && subjectData.weakestTopic) {
+          nextSubject = subjectData.weakestTopic.subject;
+          nextTopic = subjectData.weakestTopic.topic;
+          nextHint = `Pre-selected weakest topic: ${nextSubject} · ${nextTopic} (${subjectData.weakestTopic.accuracy}% accuracy).`;
+        } else if (weakMode && !subjectData.weakestTopic) {
+          nextHint = 'No weak topics recorded yet. Start with a mixed DBMS quiz to map your baseline.';
+        }
+
+        const validSubject = subjectData.subjects.some((s) => s.code === nextSubject);
+        if (!validSubject && subjectData.subjects.length > 0) {
+          nextSubject = subjectData.subjects[0].code;
+        }
+        setSubject(nextSubject);
+        setTopic(nextTopic);
+        setWeakHint(nextHint);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to read question filters.');
+    } finally {
+      setLoading(false);
+    }
+  }, [weakMode, paramTopic, searchParams]);
+
+  useEffect(() => {
+    init();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stateParam]);
+
+  const handleRetry = () => {
+    if (getUrlStateOverride() === 'error') {
+      const next = new URLSearchParams(searchParams);
+      next.delete('state');
+      setSearchParams(next, { replace: true });
+      return;
+    }
+    init();
+  };
+
+  const topics = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const q of allQuestions) {
+      if (subject !== 'ALL' && q.subject !== subject) continue;
+      map.set(q.topic, (map.get(q.topic) || 0) + 1);
+    }
+    return Array.from(map.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, cnt]) => ({ topic: name, count: cnt }));
+  }, [allQuestions, subject]);
+
+  const activeTopic = topic !== 'ALL' && !topics.some((t) => t.topic === topic) ? 'ALL' : topic;
+
+  const matchingQuestions = useMemo(
+    () =>
+      allQuestions.filter((q) => {
+        if (subject !== 'ALL' && q.subject !== subject) return false;
+        if (activeTopic !== 'ALL' && q.topic !== activeTopic) return false;
+        if (type !== 'MIXED' && q.type !== type) return false;
+        return true;
+      }),
+    [allQuestions, subject, activeTopic, type],
+  );
+
+  const poolCount = matchingQuestions.length;
+  const effectiveCount =
+    poolCount === 0 ? 0 : count > poolCount ? poolCount : count < 1 ? Math.min(5, poolCount) : count;
+
+  const handleEndUnfinished = async () => {
+    if (isEndingQuiz) return;
+    setIsEndingQuiz(true);
+    try {
+      await finishQuiz();
+      navigate('/quiz/results');
+    } catch {
+      setIsEndingQuiz(false);
+      setUnfinishedQuiz(null);
+    }
+  };
+
+  const handleStart = async () => {
+    if (effectiveCount === 0 || starting) return;
+    setStartError('');
+    setStarting(true);
+    try {
+      await startQuiz({
+        subject,
+        topic: activeTopic,
+        type,
+        count: effectiveCount,
+        label: `${subject} · ${activeTopic === 'ALL' ? 'All topics' : activeTopic}`,
+      });
+      navigate('/quiz/session');
+    } catch (err) {
+      setStartError(err instanceof Error ? err.message : 'Unable to start quiz.');
+      setStarting(false);
+    }
+  };
+
+  const countChoices = [5, 8, 10, 12];
+  const countOptions = [
+    ...countChoices.map((num) => ({
+      value: String(num),
+      label: String(num),
+      disabled: poolCount < num,
+    })),
+    {
+      value: String(poolCount),
+      label: `All (${poolCount})`,
+      disabled: poolCount === 0,
+    },
+  ];
+
+  // Deduplicate if poolCount equals one of [5,8,10,12]
+  const seenValues = new Set<string>();
+  const uniqueCountOptions = countOptions.filter((opt) => {
+    if (seenValues.has(opt.value)) return false;
+    seenValues.add(opt.value);
+    return true;
+  });
+
+  const savedParts: string[] = [];
+  if (unfinishedQuiz) {
+    if (unfinishedQuiz.answeredCount > 0) savedParts.push(`${unfinishedQuiz.answeredCount} answered`);
+    if (unfinishedQuiz.skippedCount > 0) savedParts.push(`${unfinishedQuiz.skippedCount} skipped`);
+    if (savedParts.length === 0) savedParts.push('No answers submitted yet');
+  }
+
+  return (
+    <Layout
+      footerLinks={[
+        { label: 'Home', to: '/' },
+        { label: 'Upload', to: '/upload' },
+        { label: 'Progress', to: '/progress' },
+      ]}
+    >
+      <div className="page-head">
+        <span className="kicker">Quiz</span>
+        <h1 className="page-title">Set up a quiz</h1>
+        <p className="page-subtitle">Filter by subject, topic, question format, and session length.</p>
+      </div>
+
+      {loading ? (
+        <LoadingState label="Loading quiz setup…" rows={4} />
+      ) : error ? (
+        <ErrorState title="Failed to load quiz setup" copy={error} onRetry={handleRetry} />
+      ) : allQuestions.length === 0 ? (
+        <EmptyState
+          title="Question bank is empty"
+          copy="Upload study notes first to generate MCQ and MSQ questions before starting a quiz."
+          to="/upload"
+          ctaLabel="Upload notes"
+          secondaryTo="/"
+          secondaryLabel="Back to Home"
+        />
+      ) : (
+        <>
+          {unfinishedQuiz && (
+            <section className="home-resume-banner" aria-label="Unfinished quiz">
+              <div className="home-resume-info">
+                <div className="home-resume-title">Unfinished quiz</div>
+                <div className="home-resume-sub">
+                  {unfinishedQuiz.label} · {savedParts.join(' · ')}
+                </div>
+              </div>
+              <div className="home-resume-actions">
+                <Link className="btn btn-primary btn-sm" to="/quiz/session">
+                  Resume quiz (question {unfinishedQuiz.currentQuestionNumber} of {unfinishedQuiz.total})
+                </Link>
+                <button type="button" className="btn btn-sm" disabled={isEndingQuiz} onClick={handleEndUnfinished}>
+                  {isEndingQuiz ? 'Ending…' : 'End quiz'}
+                </button>
+              </div>
+            </section>
+          )}
+
+          <div className="split-grid reveal">
+            <section className="stack-lg" aria-label="Quiz options">
+              {weakHint && <div className="inline-notice is-info">{weakHint}</div>}
+
+              <div className="field-group">
+                <span className="field-label" id="setup-subj-label">
+                  1. Subject
+                </span>
+                <SegmentedControl
+                  labelledBy="setup-subj-label"
+                  options={subjects.map((s) => ({
+                    value: s.code,
+                    label: s.shortName,
+                    count: s.questionCount,
+                  }))}
+                  value={subject}
+                  onChange={(val) => {
+                    setSubject(val);
+                    setTopic('ALL');
+                    setWeakHint('');
+                  }}
+                />
+              </div>
+
+              <div className="field-group">
+                <span className="field-label" id="setup-topic-label">
+                  2. Topic
+                </span>
+                {topics.length > 0 ? (
+                  <SegmentedControl
+                    labelledBy="setup-topic-label"
+                    options={[
+                      { value: 'ALL', label: 'All topics' },
+                      ...topics.map((t) => ({ value: t.topic, label: t.topic, count: t.count })),
+                    ]}
+                    value={activeTopic}
+                    onChange={(val) => {
+                      setTopic(val);
+                      setWeakHint('');
+                    }}
+                  />
+                ) : (
+                  <div className="inline-notice">
+                    No topics in {subject} yet. Upload notes to add questions.
+                  </div>
+                )}
+              </div>
+
+              <div className="field-group">
+                <span className="field-label" id="setup-type-label">
+                  3. Question type
+                </span>
+                <SegmentedControl<QuestionFilterType>
+                  labelledBy="setup-type-label"
+                  options={[
+                    { value: 'MIXED', label: 'Mixed' },
+                    { value: 'MCQ', label: 'MCQ only' },
+                    { value: 'MSQ', label: 'MSQ only' },
+                  ]}
+                  value={type}
+                  onChange={setType}
+                />
+              </div>
+
+              <div className="field-group">
+                <span className="field-label" id="setup-count-label">
+                  <span>4. Number of questions</span>
+                  <span className="tabular">{poolCount} matching</span>
+                </span>
+                <SegmentedControl
+                  labelledBy="setup-count-label"
+                  options={uniqueCountOptions}
+                  value={String(effectiveCount)}
+                  onChange={(val) => setCount(Number(val))}
+                />
+              </div>
+
+              {poolCount === 0 && (
+                <div className="inline-notice is-error stack-sm">
+                  <p>
+                    <strong>No matching questions.</strong> {subject} currently has 0 questions for this filter.
+                  </p>
+                  <div className="btn-row">
+                    <Link className="btn btn-sm btn-primary" to={`/upload?subject=${encodeURIComponent(subject)}`}>
+                      Upload {subject} notes
+                    </Link>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => {
+                        setSubject('DBMS');
+                        setTopic('ALL');
+                        setType('MIXED');
+                        setCount(10);
+                        setWeakHint('');
+                      }}
+                    >
+                      Reset filters
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            <aside className="flat-section stack-lg" aria-label="Session summary">
+              <div className="panel-heading-bar is-flush">
+                <h2 className="section-title">Session summary</h2>
+                <span className="meta-mono is-sm">Exact match</span>
+              </div>
+              <div>
+                <span className="stat-label">Questions queued</span>
+                <div className="pool-count-big">{effectiveCount}</div>
+                <p className="copy-muted is-top">Out of {poolCount} matching questions in bank</p>
+              </div>
+              <ul className="summary-list">
+                <li className="summary-row">
+                  <span className="summary-key">Subject</span>
+                  <span className="summary-val">{subject}</span>
+                </li>
+                <li className="summary-row">
+                  <span className="summary-key">Topic</span>
+                  <span className="summary-val">{activeTopic === 'ALL' ? 'All topics' : activeTopic}</span>
+                </li>
+                <li className="summary-row">
+                  <span className="summary-key">Format</span>
+                  <span className="summary-val">{type === 'MIXED' ? 'MCQ + MSQ' : type}</span>
+                </li>
+                <li className="summary-row">
+                  <span className="summary-key">Marking</span>
+                  <span className="summary-val">0 negative / no partial</span>
+                </li>
+              </ul>
+              <div className="stack-sm">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-block"
+                  disabled={effectiveCount === 0 || starting}
+                  onClick={handleStart}
+                >
+                  {starting ? 'Starting…' : `Start quiz (${effectiveCount})`}
+                </button>
+                {startError && (
+                  <p className="inline-notice is-error" role="alert">
+                    {startError}
+                  </p>
+                )}
+              </div>
+            </aside>
+          </div>
+        </>
+      )}
+    </Layout>
+  );
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "React Testing Library"
+  short_description: "Find it by role, click it like a user"
+  default_prompt: "$react-testing-library Write tests for the LoginForm component with React Testing Library"

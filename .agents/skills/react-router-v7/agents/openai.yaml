@@ -1,0 +1,4 @@
+interface:
+  display_name: "React Router v7"
+  short_description: "Loaders, actions and fetchers the framework way"
+  default_prompt: "$react-router-v7 Add a project settings route with a loader, an action and field errors"

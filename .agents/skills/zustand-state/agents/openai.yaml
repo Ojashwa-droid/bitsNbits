@@ -1,0 +1,4 @@
+interface:
+  display_name: "Zustand State"
+  short_description: "Small stores, narrow selectors, versioned persistence"
+  default_prompt: "$zustand-state Add a cart store with persistence that survives a schema change"
