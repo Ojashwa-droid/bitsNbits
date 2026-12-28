@@ -3,7 +3,7 @@ import { delay, readStorage, removeStorage, STORAGE_KEYS, writeStorage } from '.
 import { MOCK_INVITED_USER, MOCK_UNINVITED_USER } from './mockData';
 
 /**
- * Auth API — swap with fetch('/api/auth/...') when connecting a real backend.
+ * Auth API: swap with fetch('/api/auth/...') when connecting a real backend.
  * Keeps mock Google sign-in and invite-only gating completely out of components.
  */
 export async function getSession(): Promise<AuthUser | null> {

@@ -12,7 +12,7 @@ The requested target stack is React 19, strict TypeScript, Vite, React Router 7,
 
 - Calm, flat and editorial. Use small recall squares as a progress motif.
 - Keep violet `#6B4EF6`, ink `#0F0D17`, paper `#E7E5EE` and red `#DC4126`. Dark tokens include `#14121C`, `#ECEAF4`, `#9B85FF` and `#FF7A61`.
-- Use Carlito for reading and JetBrains Mono for code and numbers. Keep the logo and square corners. The theme switch may be a pill.
+- Use JetBrains Mono for body text, headings, code, buttons, navigation, labels and numbers. Keep the logo and square corners. The theme switch may be a pill.
 - Keep the circular theme reveal, keyboard controls, visible focus, WCAG AA contrast and reduced-motion support. Never rely on color alone.
 - Give each screen one focal point and primary action. Improve type scale and spacing. Group with space and hairlines. Avoid gradients, glass effects, heavy shadows, nested cards and emoji icons.
 - Home leads with today's goal, a compact activity grid, then charts, subjects and weakest topics. Keep questions off Home.

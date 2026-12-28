@@ -3,8 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { getDashboardData, getUnfinishedQuiz } from '../api';
 import { getUrlStateOverride } from '../api/client';
 import { AccuracyBarList, type AccuracyBarItem } from '../components/charts/AccuracyBarList';
-import { AccuracyLineChart } from '../components/charts/AccuracyLineChart';
 import { ActivityGrid } from '../components/charts/ActivityGrid';
+import { DashboardProgressTrends } from '../components/charts/DashboardProgressTrends';
 import { TodaySquares } from '../components/charts/TodaySquares';
 import { Layout } from '../components/Layout';
 import { PageTransitionLink as Link } from '../components/PageTransition';
@@ -13,12 +13,13 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { DashboardData, UnfinishedQuizSummary } from '../types';
 
 export function DashboardPage() {
-  useDocumentTitle('Dashboard — bitsNbits');
+  useDocumentTitle('Dashboard | bitsNbits');
   const [searchParams, setSearchParams] = useSearchParams();
   const [data, setData] = useState<DashboardData | null>(null);
   const [unfinished, setUnfinished] = useState<UnfinishedQuizSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showEmptySubjects, setShowEmptySubjects] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -35,7 +36,6 @@ export function DashboardPage() {
   }, []);
 
   const stateParam = searchParams.get('state') || '';
-
   useEffect(() => {
     load();
   }, [load, stateParam]);
@@ -52,108 +52,174 @@ export function DashboardPage() {
 
   let content = null;
   if (loading) {
-    content = <LoadingState label="Loading practice dashboard…" rows={3} />;
+    content = <LoadingState label="Loading practice dashboard…" rows={4} />;
   } else if (error) {
     content = <ErrorState title="Could not load dashboard" copy={error} onRetry={handleRetry} />;
-  } else if (!data || !data.hasHistory) {
-    content = (
-      <section className="dash-empty" aria-label="No practice history">
-        <p className="dash-empty-text">
-          No practice history yet. Upload your notes or start a quiz to see your daily goal, streak, and accuracy trend
-          on bitsNbits.
-        </p>
-        <div className="btn-row btn-row-stack-mobile">
-          <Link className="btn btn-primary" to="/quiz">
-            Start practising
-          </Link>
-          <Link className="btn btn-secondary" to="/upload">
-            Upload notes
-          </Link>
-        </div>
-      </section>
-    );
-  } else {
-    const subjectItems: AccuracyBarItem[] = data.subjectBars.map((sub) => ({
-      key: sub.code,
-      label: sub.shortName,
-      accuracy: sub.accuracy,
-      subText:
-        sub.questionCount === 0 ? (
-          <>
-            0 questions ·{' '}
-            <Link className="recall-empty-link" to={`/upload?subject=${encodeURIComponent(sub.code)}`}>
-              Upload
-            </Link>
-          </>
-        ) : (
-          `${sub.correct}/${sub.answered} correct · ${sub.questionCount} in bank`
-        ),
-    }));
+  } else if (data) {
+    const dashboard = data.personal;
+    const hasQuestions = dashboard.questionBankCount > 0;
+    const hasHistory = dashboard.hasHistory;
+    const subjectItems: AccuracyBarItem[] = dashboard.subjectBars
+      .filter((subject) => subject.questionCount > 0)
+      .map((subject) => ({
+        key: subject.code,
+        label: subject.name,
+        accuracy: subject.accuracy,
+        subText: `${subject.correct}/${subject.answered} answers correct · ${subject.questionCount} in bank`,
+      }));
 
-    const weakestItems: AccuracyBarItem[] = data.weakestTopics.map((topic) => ({
+    const emptySubjects = dashboard.subjectBars.filter((subject) => subject.questionCount === 0);
+    const weakestItems: AccuracyBarItem[] = dashboard.weakestTopics.map((topic) => ({
       key: `${topic.subject}::${topic.topic}`,
       label: topic.topic,
       accuracy: topic.accuracy,
-      subText: `${topic.subject} · ${topic.correct}/${topic.answered} correct`,
-      to: `/quiz?subject=${encodeURIComponent(topic.subject)}&topic=${encodeURIComponent(topic.topic)}`,
+      subText: `${topic.correct}/${topic.answered} first answers correct · ${topic.subject}`,
+      to: `/quiz?mode=weak&subject=${encodeURIComponent(topic.subject)}&topic=${encodeURIComponent(topic.topic)}&count=10`,
     }));
+    const weakestTopic = dashboard.weakestTopics[0];
+    const reviseLink = weakestTopic
+      ? `/quiz?mode=weak&subject=${encodeURIComponent(weakestTopic.subject)}&topic=${encodeURIComponent(weakestTopic.topic)}&count=10`
+      : null;
+    const weakestContent = weakestItems.length > 0 ? (
+      <AccuracyBarList items={weakestItems} />
+    ) : (
+      <p className="dashboard-action-copy">Attempt 5 questions in a topic to see it ranked.</p>
+    );
 
     content = (
-      <div className="dash-shell">
-        {unfinished && (
-          <section className="home-resume-banner" aria-label="Continue where you left off">
+      <div className="dashboard-page">
+        {hasHistory && unfinished && (
+          <section className="home-resume-banner dashboard-resume" aria-label="Continue where you left off">
             <div className="home-resume-info">
               <div className="home-resume-title">Continue where you left off</div>
               <div className="home-resume-sub">
                 {unfinished.label} · Question {unfinished.currentQuestionNumber} of {unfinished.total}
               </div>
             </div>
-            <div className="home-resume-actions">
-              <Link className="btn btn-primary btn-sm" to="/quiz/session">
-                Resume quiz
-              </Link>
-            </div>
+            <Link className="btn btn-primary btn-sm" to="/quiz/session">
+              Continue
+            </Link>
           </section>
         )}
 
-        <TodaySquares
-          todayGoal={data.todayGoal}
-          currentStreak={data.summary.currentStreak}
-          accuracyThisWeek={data.summary.accuracyThisWeek}
-        />
+        {hasQuestions ? (
+          <TodaySquares
+            todayGoal={dashboard.todayGoal}
+            currentStreak={dashboard.currentStreak}
+            accuracyThisWeek={dashboard.accuracyThisWeek}
+            compact
+          />
+        ) : (
+          <section className="dashboard-welcome" aria-label="Welcome to bitsNbits">
+            <div>
+              <span className="kicker">Your notes, your practice</span>
+              <h2 className="dashboard-empty-title">Add your first notes</h2>
+              <p className="dashboard-action-copy">Build your question bank from your own study material.</p>
+            </div>
+            <Link className="btn btn-primary" to="/upload">Upload notes</Link>
+          </section>
+        )}
 
-        <div className="dash-columns">
-          <div className="dash-col">
-            <ActivityGrid cells={data.activityGrid} months={data.activityMonths} />
-            <AccuracyLineChart series={data.accuracy30Days} />
-          </div>
-
-          <div className="dash-col dash-col-side">
-            <section className="dash-block" aria-label="Accuracy by subject">
-              <div className="dash-section-head">
-                <h2 className="dash-section-title">By subject</h2>
-                <Link className="recall-empty-link meta-mono is-sm" to="/progress?tab=recall">
-                  Recall map
-                </Link>
+        <section className="dashboard-section" aria-labelledby="dashboard-actions-title">
+          <h2 className="dashboard-section-title" id="dashboard-actions-title">Next actions</h2>
+          <div className="dashboard-actions-grid">
+            <article className="dashboard-action">
+              <div className="dashboard-action-heading">
+                <h3>Mistakes to clear</h3>
+                <span className="meta-mono">{dashboard.mistakes.length}</span>
               </div>
+              {dashboard.mistakes.length > 0
+                ? <Link className="btn btn-secondary btn-sm" to="/progress?tab=mistakes#panel-mistakes">Review mistakes</Link>
+                : <p className="dashboard-action-copy">No mistakes to clear</p>}
+            </article>
+
+            {weakestTopic && reviseLink && (
+              <article className="dashboard-action">
+                <div className="dashboard-action-heading">
+                  <h3>Revise next</h3>
+                  <span className="meta-mono">Weakest topic</span>
+                </div>
+                  <p className="dashboard-action-focus">{weakestTopic.topic}</p>
+                  <p className="dashboard-action-copy">
+                    {weakestTopic.accuracy}% first-attempt accuracy · {weakestTopic.answered} questions attempted
+                  </p>
+                  <Link className="btn btn-secondary btn-sm" to={reviseLink}>Practise up to 10</Link>
+              </article>
+            )}
+
+            {hasQuestions && (
+              <article className="dashboard-action">
+                <div className="dashboard-action-heading">
+                  <h3>Unseen questions</h3>
+                  <span className="meta-mono">{dashboard.unseenQuestionCount}</span>
+                </div>
+                <p className="dashboard-action-copy">
+                  {dashboard.unseenQuestionCount > 0
+                    ? `${dashboard.unseenQuestionCount} ${dashboard.unseenQuestionCount === 1 ? 'question has' : 'questions have'} never been attempted.`
+                    : 'You have attempted every question currently in your bank.'}
+                </p>
+                {dashboard.unseenQuestionCount > 0 ? (
+                  <Link className="btn btn-secondary btn-sm" to="/quiz?unseen=1&count=10">Practise new questions</Link>
+                ) : (
+                  <Link className="btn btn-secondary btn-sm" to="/upload">Upload notes</Link>
+                )}
+              </article>
+            )}
+          </div>
+        </section>
+
+        <div className="dashboard-paired-row">
+          <section className="dashboard-section dashboard-panel" aria-labelledby="dashboard-weakest-title">
+            <div className="dashboard-section-heading">
+              <h2 className="dashboard-section-title" id="dashboard-weakest-title">Weakest topics</h2>
+              <Link className="dashboard-text-link" to="/progress">All topics</Link>
+            </div>
+            {weakestContent}
+          </section>
+
+          <section className="dashboard-section dashboard-panel" aria-labelledby="dashboard-subjects-title">
+            <div className="dashboard-section-heading">
+              <h2 className="dashboard-section-title" id="dashboard-subjects-title">Subjects</h2>
+              <Link className="dashboard-text-link" to="/progress?tab=recall">Recall map</Link>
+            </div>
+            {subjectItems.length > 0 ? (
               <AccuracyBarList items={subjectItems} />
-            </section>
-
-            <section className="dash-block dash-block-ruled" aria-label="Weakest three topics">
-              <div className="dash-section-head">
-                <h2 className="dash-section-title">Weakest topics</h2>
-                <Link className="recall-empty-link meta-mono is-sm" to="/progress">
-                  All topics
-                </Link>
+            ) : (
+              <p className="dashboard-action-copy">No questions are in the bank yet.</p>
+            )}
+            {hasQuestions && emptySubjects.length > 0 && (
+              <div className="dashboard-empty-subjects">
+                <button
+                  type="button"
+                  className="dashboard-expand-button"
+                  aria-expanded={showEmptySubjects}
+                  onClick={() => setShowEmptySubjects((open) => !open)}
+                >
+                  {showEmptySubjects ? 'Hide' : 'Add notes'} for {emptySubjects.length} more subjects
+                  <span aria-hidden="true">{showEmptySubjects ? '−' : '+'}</span>
+                </button>
+                {showEmptySubjects && (
+                  <ul className="dashboard-empty-subject-list">
+                    {emptySubjects.map((subject) => (
+                      <li key={subject.code}>
+                        <Link to={`/upload?subject=${encodeURIComponent(subject.code)}`}>{subject.name}</Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
-              {weakestItems.length > 0 ? (
-                <AccuracyBarList items={weakestItems} />
-              ) : (
-                <p className="copy-muted">Answer a few questions to rank your weakest topics.</p>
-              )}
-            </section>
-          </div>
+            )}
+          </section>
         </div>
+
+        <DashboardProgressTrends
+          overall={dashboard.dailyOutcomes30Days}
+          bySubject={dashboard.dailyOutcomesBySubject}
+          monthly={dashboard.monthlyOutcomes12Months}
+          monthlyBySubject={dashboard.monthlyOutcomesBySubject}
+          subjects={dashboard.subjectBars}
+        />
+        <ActivityGrid cells={dashboard.activityGrid} months={dashboard.activityMonths} />
       </div>
     );
   }
@@ -168,10 +234,8 @@ export function DashboardPage() {
         { label: 'Progress', to: '/progress' },
       ]}
     >
-      <div className="page-head">
-        <span className="kicker">Analytics</span>
+      <div className="page-head dashboard-page-head">
         <h1 className="page-title">Dashboard</h1>
-        <p className="page-subtitle">Daily 20-question target, activity grid, 30-day accuracy, and weakest topics.</p>
       </div>
       {content}
     </Layout>

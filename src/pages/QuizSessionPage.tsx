@@ -22,7 +22,7 @@ import type { GradedResult, Question, QuestionReport, QuizSession } from '../typ
 import { formatDuration, shuffleIndexes, toDisplayLetters } from '../utils/format';
 
 export function QuizSessionPage() {
-  useDocumentTitle('Quiz — bitsNbits');
+  useDocumentTitle('Quiz | bitsNbits');
   const navigate = usePageNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -402,7 +402,7 @@ export function QuizSessionPage() {
       setReportedMap((prev) => ({ ...prev, [currentQuestion.id]: saved }));
       setReportOpen(false);
       setReportReason('');
-      setReportStatus('Report saved locally. Thank you — this item is flagged for review.');
+      setReportStatus('Report saved locally. Thank you. This item is flagged for review.');
     } finally {
       setSavingReport(false);
     }
@@ -583,7 +583,7 @@ export function QuizSessionPage() {
                       <span className={`verdict-mark ${graded.isCorrect ? 'is-correct' : 'is-wrong'}`} aria-hidden="true">
                         {graded.isCorrect ? '✓' : '×'}
                       </span>
-                      <span>{graded.isCorrect ? 'Correct — Exact match' : 'Incorrect — No partial marks'}</span>
+                      <span>{graded.isCorrect ? 'Correct: exact match' : 'Incorrect: no partial marks'}</span>
                     </div>
                     <span className="meta-mono">
                       Key: {toDisplayLetters(graded.correctIndexes, displayOrder)} · Yours:{' '}

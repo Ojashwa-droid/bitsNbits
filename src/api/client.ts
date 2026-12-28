@@ -20,7 +20,7 @@ export function getUrlStateOverride(): StateOverride {
   try {
     const params = new URLSearchParams(window.location.search);
     const s = (params.get('state') || '').toLowerCase();
-    if (s === 'loading' || s === 'empty' || s === 'error') {
+    if (s === 'loading' || s === 'empty' || s === 'error' || s === 'dashboard-no-answers') {
       return s;
     }
   } catch {

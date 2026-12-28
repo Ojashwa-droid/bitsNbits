@@ -5,7 +5,7 @@ import { PageTransitionLink as Link } from '../components/PageTransition';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export function HomePage() {
-  useDocumentTitle('bitsNbits — Turn Your Notes into Daily Recall');
+  useDocumentTitle('bitsNbits | Turn Your Notes into Daily Recall');
 
   useEffect(() => {
     document.body.classList.add('home-page');

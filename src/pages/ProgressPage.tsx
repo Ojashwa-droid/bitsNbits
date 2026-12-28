@@ -28,7 +28,7 @@ function ChoiceList({ indexes, options }: { indexes: number[]; options: string[]
 }
 
 export function ProgressPage() {
-  useDocumentTitle('Progress — bitsNbits');
+  useDocumentTitle('Progress | bitsNbits');
   const navigate = usePageNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -64,6 +64,19 @@ export function ProgressPage() {
   useEffect(() => {
     loadProgress(subjectFilter);
   }, [loadProgress, subjectFilter, stateParam]);
+
+  useEffect(() => {
+    if (activeTab !== 'mistakes' || loading || !data || window.location.hash !== '#panel-mistakes') return;
+    const panel = document.getElementById('panel-mistakes');
+    if (!panel) return;
+    const frame = window.requestAnimationFrame(() => {
+      panel.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeTab, data, loading]);
 
   const handleTabChange = (nextTab: ProgressTab) => {
     if (nextTab === activeTab) return;
@@ -229,7 +242,7 @@ export function ProgressPage() {
                     <div className="stat-cell">
                       <span className="stat-label">Overall accuracy</span>
                       <span className="stat-value">
-                        {data.overall.accuracy === null ? '—' : `${data.overall.accuracy}%`}
+                        {data.overall.accuracy === null ? 'N/A' : `${data.overall.accuracy}%`}
                       </span>
                       <span className="stat-sub">
                         {data.overall.correct} of {data.overall.answered} graded
@@ -330,7 +343,7 @@ export function ProgressPage() {
                               </div>
                               <div className="bar-caption-row">
                                 <span className={isWeak ? 'bar-status-weak' : undefined}>{statusLabel}</span>
-                                <span>{hasAttempts ? `${pct}%` : '—'}</span>
+                                <span>{hasAttempts ? `${pct}%` : 'N/A'}</span>
                               </div>
                             </div>
                             <div>
