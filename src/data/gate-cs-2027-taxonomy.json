@@ -1,0 +1,352 @@
+{
+  "exam": "GATE 2027 CS",
+  "subjects": [
+    {
+      "subject": "Engineering Mathematics",
+      "topics": [
+        {
+          "topic": "Discrete Mathematics",
+          "subtopics": [
+            "Propositional and first-order logic",
+            "Sets, relations and functions",
+            "Partial orders and lattices",
+            "Monoids and groups",
+            "Graphs: connectivity, matching, colouring",
+            "Counting",
+            "Recurrence relations",
+            "Generating functions"
+          ]
+        },
+        {
+          "topic": "Linear Algebra",
+          "subtopics": [
+            "Matrices and determinants",
+            "Systems of linear equations",
+            "Eigenvalues and eigenvectors",
+            "LU decomposition"
+          ]
+        },
+        {
+          "topic": "Calculus",
+          "subtopics": [
+            "Limits",
+            "Continuity and differentiability",
+            "Maxima and minima",
+            "Mean value theorem",
+            "Integration"
+          ]
+        },
+        {
+          "topic": "Probability and Statistics",
+          "subtopics": [
+            "Random variables",
+            "Uniform, normal and exponential distributions",
+            "Poisson and binomial distributions",
+            "Mean, median, mode, standard deviation",
+            "Conditional probability and Bayes theorem"
+          ]
+        }
+      ]
+    },
+    {
+      "subject": "Digital Logic",
+      "topics": [
+        {
+          "topic": "Boolean Algebra and Minimization",
+          "subtopics": [
+            "Algebraic technique",
+            "Karnaugh map",
+            "Tabular method"
+          ]
+        },
+        {
+          "topic": "Circuits",
+          "subtopics": [
+            "Combinational circuits",
+            "Sequential circuits"
+          ]
+        },
+        {
+          "topic": "Number Systems",
+          "subtopics": [
+            "Number representation",
+            "Fixed-point arithmetic",
+            "Floating-point arithmetic"
+          ]
+        }
+      ]
+    },
+    {
+      "subject": "Computer Organization and Architecture",
+      "topics": [
+        {
+          "topic": "Instructions and Processor Design",
+          "subtopics": [
+            "Instruction set",
+            "Addressing modes",
+            "ALU design",
+            "Hardwired control",
+            "Microprogrammed control"
+          ]
+        },
+        {
+          "topic": "Memory",
+          "subtopics": [
+            "Memory interfacing",
+            "Memory hierarchy and performance",
+            "Cache mapping"
+          ]
+        },
+        {
+          "topic": "I/O Interface",
+          "subtopics": [
+            "Interrupts",
+            "DMA"
+          ]
+        },
+        {
+          "topic": "Pipelining",
+          "subtopics": [
+            "Instruction pipelining",
+            "Pipeline hazards"
+          ]
+        }
+      ]
+    },
+    {
+      "subject": "Programming and Data Structures",
+      "topics": [
+        {
+          "topic": "Programming",
+          "subtopics": [
+            "Programming in C",
+            "Recursion"
+          ]
+        },
+        {
+          "topic": "Data Structures",
+          "subtopics": [
+            "Arrays",
+            "Stacks",
+            "Queues",
+            "Linked lists",
+            "Trees",
+            "Binary search trees",
+            "Binary heaps",
+            "Graphs"
+          ]
+        }
+      ]
+    },
+    {
+      "subject": "Algorithms",
+      "topics": [
+        {
+          "topic": "Searching, Sorting and Hashing",
+          "subtopics": [
+            "Searching",
+            "Sorting",
+            "Hashing"
+          ]
+        },
+        {
+          "topic": "Complexity",
+          "subtopics": [
+            "Worst-case time complexity",
+            "Worst-case space complexity"
+          ]
+        },
+        {
+          "topic": "Design Techniques",
+          "subtopics": [
+            "Greedy",
+            "Dynamic programming",
+            "Divide and conquer"
+          ]
+        },
+        {
+          "topic": "Graph Algorithms",
+          "subtopics": [
+            "Graph traversals",
+            "Minimum spanning trees",
+            "Shortest paths"
+          ]
+        }
+      ]
+    },
+    {
+      "subject": "Theory of Computation",
+      "topics": [
+        {
+          "topic": "Regular Languages",
+          "subtopics": [
+            "Regular expressions",
+            "Finite automata",
+            "Pumping lemma for regular languages"
+          ]
+        },
+        {
+          "topic": "Context-Free Languages",
+          "subtopics": [
+            "Context-free grammars",
+            "Push-down automata",
+            "Pumping lemma for context-free languages"
+          ]
+        },
+        {
+          "topic": "Turing Machines",
+          "subtopics": [
+            "Turing machines",
+            "Undecidability"
+          ]
+        }
+      ]
+    },
+    {
+      "subject": "Compiler Design",
+      "topics": [
+        {
+          "topic": "Front End",
+          "subtopics": [
+            "Lexical analysis",
+            "Parsing",
+            "Syntax-directed translation"
+          ]
+        },
+        {
+          "topic": "Runtime and Code Generation",
+          "subtopics": [
+            "Runtime environments",
+            "Intermediate code generation"
+          ]
+        },
+        {
+          "topic": "Optimisation",
+          "subtopics": [
+            "Local optimisation",
+            "Constant propagation",
+            "Liveness analysis",
+            "Common subexpression elimination"
+          ]
+        }
+      ]
+    },
+    {
+      "subject": "Operating System",
+      "topics": [
+        {
+          "topic": "Processes and Concurrency",
+          "subtopics": [
+            "System calls",
+            "Processes",
+            "Threads",
+            "Inter-process communication",
+            "Concurrency and synchronization"
+          ]
+        },
+        {
+          "topic": "Deadlock and Scheduling",
+          "subtopics": [
+            "Deadlock",
+            "CPU scheduling",
+            "I/O scheduling"
+          ]
+        },
+        {
+          "topic": "Memory and Files",
+          "subtopics": [
+            "Memory management",
+            "Virtual memory",
+            "File systems"
+          ]
+        }
+      ]
+    },
+    {
+      "subject": "Databases",
+      "topics": [
+        {
+          "topic": "ER Model",
+          "subtopics": [
+            "ER model"
+          ]
+        },
+        {
+          "topic": "Relational Model",
+          "subtopics": [
+            "Relational algebra",
+            "Tuple calculus",
+            "SQL"
+          ]
+        },
+        {
+          "topic": "Design",
+          "subtopics": [
+            "Integrity constraints",
+            "Normal forms"
+          ]
+        },
+        {
+          "topic": "Storage",
+          "subtopics": [
+            "File organization",
+            "Indexing (B and B+ trees)"
+          ]
+        },
+        {
+          "topic": "Transactions",
+          "subtopics": [
+            "Transactions",
+            "Concurrency control"
+          ]
+        }
+      ]
+    },
+    {
+      "subject": "Computer Networks",
+      "topics": [
+        {
+          "topic": "Fundamentals",
+          "subtopics": [
+            "Principles of layering",
+            "Circuit, packet and virtual-circuit switching",
+            "Performance metrics"
+          ]
+        },
+        {
+          "topic": "Data Link Layer",
+          "subtopics": [
+            "Error detection",
+            "Medium access control",
+            "Ethernet"
+          ]
+        },
+        {
+          "topic": "Network Layer",
+          "subtopics": [
+            "Distance vector routing",
+            "Link state routing",
+            "IPv4 fragmentation",
+            "CIDR notation",
+            "Network address translation"
+          ]
+        },
+        {
+          "topic": "Transport Layer",
+          "subtopics": [
+            "TCP flow control",
+            "TCP congestion control",
+            "Socket API"
+          ]
+        },
+        {
+          "topic": "Application Layer",
+          "subtopics": [
+            "DNS",
+            "HTTP"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { EffectiveTheme, ThemePreference } from '../types';
 import { STORAGE_KEYS } from '../api/client';
+
+let themeTransitionId = 0;
 
 function getThemePreference(): ThemePreference {
   try {
@@ -71,7 +74,7 @@ export function useTheme() {
 
       const startViewTransition = (
         document as Document & {
-          startViewTransition?: (cb: () => void) => { ready?: Promise<void> };
+          startViewTransition?: (cb: () => void) => { ready?: Promise<void>; finished?: Promise<void> };
         }
       ).startViewTransition;
 
@@ -86,10 +89,31 @@ export function useTheme() {
       const y = rect.top + rect.height / 2;
       const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
 
-      const transition = startViewTransition.call(document, () => {
+      const id = ++themeTransitionId;
+      const root = document.documentElement;
+      root.dataset.themeTransition = 'active';
+      const clearTransition = () => {
+        if (id === themeTransitionId) delete root.dataset.themeTransition;
+      };
+      let transition: { ready?: Promise<void>; finished?: Promise<void> };
+      try {
+        transition = startViewTransition.call(document, () => {
+          flushSync(() => {
+            applyThemeToRoot(nextTheme);
+            setPreference(nextTheme);
+          });
+        });
+      } catch {
+        clearTransition();
         applyThemeToRoot(nextTheme);
         setPreference(nextTheme);
-      });
+        return;
+      }
+      if (transition.finished) {
+        void transition.finished.then(clearTransition, clearTransition);
+      } else {
+        clearTransition();
+      }
 
       if (transition && transition.ready && typeof transition.ready.then === 'function') {
         transition.ready

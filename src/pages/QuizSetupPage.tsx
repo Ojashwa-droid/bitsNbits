@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { finishQuiz, getQuestions, getSubjects, getUnfinishedQuiz, startQuiz } from '../api';
 import { getUrlStateOverride } from '../api/client';
 import { Layout } from '../components/Layout';
+import { Illustration } from '../components/Illustration';
+import { PageTransitionLink as Link, usePageNavigate } from '../components/PageTransition';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -10,7 +12,7 @@ import type { Question, QuestionFilterType, SubjectStats, UnfinishedQuizSummary 
 
 export function QuizSetupPage() {
   useDocumentTitle('Quiz Setup — bitsNbits');
-  const navigate = useNavigate();
+  const navigate = usePageNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [loading, setLoading] = useState(true);
@@ -189,10 +191,19 @@ export function QuizSetupPage() {
         { label: 'Progress', to: '/progress' },
       ]}
     >
-      <div className="page-head">
+      <div className="page-head illustrated-head">
         <span className="kicker">Quiz</span>
         <h1 className="page-title">Set up a quiz</h1>
         <p className="page-subtitle">Filter by subject, topic, question format, and session length.</p>
+        {!loading && !error && allQuestions.length > 0 && (
+          <Illustration
+            name="choose"
+            staticOnly
+            hideOnMobile
+            maxWidthDesktop={180}
+            className="illustration-heading"
+          />
+        )}
       </div>
 
       {loading ? (
@@ -201,6 +212,7 @@ export function QuizSetupPage() {
         <ErrorState title="Failed to load quiz setup" copy={error} onRetry={handleRetry} />
       ) : allQuestions.length === 0 ? (
         <EmptyState
+          illustration="missing-piece"
           title="Question bank is empty"
           copy="Upload study notes first to generate MCQ and MSQ questions before starting a quiz."
           to="/upload"
@@ -222,7 +234,12 @@ export function QuizSetupPage() {
                 <Link className="btn btn-primary btn-sm" to="/quiz/session">
                   Resume quiz (question {unfinishedQuiz.currentQuestionNumber} of {unfinishedQuiz.total})
                 </Link>
-                <button type="button" className="btn btn-sm" disabled={isEndingQuiz} onClick={handleEndUnfinished}>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  disabled={isEndingQuiz}
+                  onClick={handleEndUnfinished}
+                >
                   {isEndingQuiz ? 'Ending…' : 'End quiz'}
                 </button>
               </div>
@@ -230,7 +247,7 @@ export function QuizSetupPage() {
           )}
 
           <div className="split-grid reveal">
-            <section className="stack-lg" aria-label="Quiz options">
+            <section className="stack-lg quiz-setup-options" aria-label="Quiz options">
               {weakHint && <div className="inline-notice is-info">{weakHint}</div>}
 
               <div className="field-group">
@@ -312,12 +329,15 @@ export function QuizSetupPage() {
                     <strong>No matching questions.</strong> {subject} currently has 0 questions for this filter.
                   </p>
                   <div className="btn-row">
-                    <Link className="btn btn-sm btn-primary" to={`/upload?subject=${encodeURIComponent(subject)}`}>
+                    <Link
+                      className="btn btn-secondary btn-sm"
+                      to={`/upload?subject=${encodeURIComponent(subject)}`}
+                    >
                       Upload {subject} notes
                     </Link>
                     <button
                       type="button"
-                      className="btn btn-sm"
+                      className="btn btn-ghost btn-sm"
                       onClick={() => {
                         setSubject('DBMS');
                         setTopic('ALL');
@@ -333,7 +353,7 @@ export function QuizSetupPage() {
               )}
             </section>
 
-            <aside className="flat-section stack-lg" aria-label="Session summary">
+            <aside className="flat-section stack-lg quiz-setup-summary" aria-label="Session summary">
               <div className="panel-heading-bar is-flush">
                 <h2 className="section-title">Session summary</h2>
                 <span className="meta-mono is-sm">Exact match</span>

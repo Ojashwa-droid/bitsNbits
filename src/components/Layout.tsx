@@ -1,19 +1,29 @@
 import type { ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { PageTransitionLink as Link, usePageContentTransition, usePageEntryMotion, usePageNavigate } from './PageTransition';
 import { TopBar } from './TopBar';
 
 interface LayoutProps {
   children: ReactNode;
   homeMode?: boolean;
+  hideNav?: boolean;
   footerText?: string;
   footerLinks?: Array<{ label: string; to: string }>;
   onNavigate?: (to: string, e: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 
-export function Layout({ children, homeMode = false, footerText, footerLinks, onNavigate }: LayoutProps) {
+export function Layout({
+  children,
+  homeMode = false,
+  hideNav = false,
+  footerText,
+  footerLinks,
+  onNavigate,
+}: LayoutProps) {
   const { signOut, user } = useAuth();
-  const navigate = useNavigate();
+  const navigate = usePageNavigate();
+  const isPageTransitioning = usePageContentTransition();
+  const useEntryMotion = usePageEntryMotion();
 
   const handleLinkClick = (to: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (onNavigate) onNavigate(to, e);
@@ -29,24 +39,49 @@ export function Layout({ children, homeMode = false, footerText, footerLinks, on
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
-      <TopBar onNavigate={onNavigate} />
-      <main id="main-content" className={homeMode ? 'page-main home-main' : 'page-main'}>
+      <TopBar hideNav={hideNav} onNavigate={onNavigate} />
+      <main
+        id="main-content"
+        className={homeMode ? 'page-main home-main' : 'page-main'}
+        data-page-transition={isPageTransitioning ? 'active' : undefined}
+        data-page-entry={!isPageTransitioning && useEntryMotion ? 'active' : undefined}
+      >
         {children}
       </main>
       <footer className="site-footer">
         <div className="site-footer-inner">
-          <span>{footerText || 'bitsNbits · GATE CSE recall practice'}</span>
-          <div className="footer-links">
+          <div className="footer-brand">
+            <Link className="footer-brand-name" to="/" onClick={handleLinkClick('/')}>
+              <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                <rect x="1" y="1" width="7" height="7" fill="var(--accent)" />
+                <rect x="10" y="1" width="7" height="7" fill="currentColor" />
+                <rect x="1" y="10" width="7" height="7" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                <rect x="10" y="10" width="7" height="7" fill="var(--accent)" opacity="0.45" />
+              </svg>
+              <span>bitsNbits</span>
+            </Link>
+            <span className="footer-tagline">{footerText || 'GATE CSE recall practice'}</span>
+          </div>
+          <nav className="footer-links" aria-label="Footer">
             {(footerLinks || []).map((lnk) => (
               <Link key={lnk.to + lnk.label} to={lnk.to} onClick={handleLinkClick(lnk.to)}>
                 {lnk.label}
               </Link>
             ))}
             {user && (
-              <button type="button" className="footer-signout-btn" onClick={handleSignOut}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={handleSignOut}>
                 Sign out
               </button>
             )}
+          </nav>
+          <div className="footer-bottom">
+            <span className="footer-copyright">Turn your notes into daily recall.</span>
+            <span className="illustration-credits">
+              Illustrations by{' '}
+              <a href="https://storyset.com" target="_blank" rel="noreferrer noopener">Storyset</a>
+              {' '}and{' '}
+              <a href="https://undraw.co/" target="_blank" rel="noreferrer noopener">unDraw</a>
+            </span>
           </div>
         </div>
       </footer>

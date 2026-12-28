@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { PageTransitionLink as Link } from '../PageTransition';
 
 export interface AccuracyBarItem {
   key: string;

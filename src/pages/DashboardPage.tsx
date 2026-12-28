@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { getDashboardData, getUnfinishedQuiz } from '../api';
 import { getUrlStateOverride } from '../api/client';
 import { AccuracyBarList, type AccuracyBarItem } from '../components/charts/AccuracyBarList';
@@ -7,6 +7,7 @@ import { AccuracyLineChart } from '../components/charts/AccuracyLineChart';
 import { ActivityGrid } from '../components/charts/ActivityGrid';
 import { TodaySquares } from '../components/charts/TodaySquares';
 import { Layout } from '../components/Layout';
+import { PageTransitionLink as Link } from '../components/PageTransition';
 import { ErrorState, LoadingState } from '../components/StateViews';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { DashboardData, UnfinishedQuizSummary } from '../types';
@@ -65,7 +66,7 @@ export function DashboardPage() {
           <Link className="btn btn-primary" to="/quiz">
             Start practising
           </Link>
-          <Link className="btn" to="/upload">
+          <Link className="btn btn-secondary" to="/upload">
             Upload notes
           </Link>
         </div>

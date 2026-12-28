@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { TopBar } from '../components/TopBar';
+import { usePageContentTransition, usePageEntryMotion, usePageNavigate } from '../components/PageTransition';
 import { useAuth } from '../hooks/useAuth';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
@@ -33,9 +34,11 @@ function GoogleMark() {
 export function LoginPage() {
   useDocumentTitle('Sign in — bitsNbits');
   const { status, user, signInWithGoogle, resetNotInvited } = useAuth();
-  const navigate = useNavigate();
+  const navigate = usePageNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const isPageTransitioning = usePageContentTransition();
+  const useEntryMotion = usePageEntryMotion();
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -86,7 +89,12 @@ export function LoginPage() {
         Skip to main content
       </a>
       <TopBar minimal />
-      <main id="main-content" className="login-shell">
+      <main
+        id="main-content"
+        className="login-shell"
+        data-page-transition={isPageTransitioning ? 'active' : undefined}
+          data-page-entry={!isPageTransitioning && useEntryMotion ? 'active' : undefined}
+      >
         {status === 'not_invited' ? (
           <section className="login-card" aria-label="Invite required">
             <span className="kicker is-tight">Invite only</span>
@@ -120,7 +128,7 @@ export function LoginPage() {
             <div className="stack-sm">
               <button
                 type="button"
-                className="btn btn-primary login-google-btn"
+                className="btn btn-primary btn-block"
                 disabled={busy || status === 'loading'}
                 onClick={() => handleSignIn(true)}
               >
@@ -137,7 +145,7 @@ export function LoginPage() {
             <div className="login-demo-row">
               <button
                 type="button"
-                className="login-text-btn"
+                className="btn btn-ghost btn-sm"
                 disabled={busy || status === 'loading'}
                 onClick={() => handleSignIn(false)}
               >

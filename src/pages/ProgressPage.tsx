@@ -1,13 +1,14 @@
 import { Fragment, useCallback, useEffect, useState, type CSSProperties } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { getProgress, resetProgress, startQuiz } from '../api';
+import { useSearchParams } from 'react-router-dom';
+import { getDashboardData, getProgress, resetProgress, startQuiz } from '../api';
 import { getUrlStateOverride } from '../api/client';
 import { Layout } from '../components/Layout';
+import { PageTransitionLink as Link, usePageNavigate } from '../components/PageTransition';
 import { RichText } from '../components/RichText';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import type { ProgressResponse } from '../types';
+import type { AccuracyDayPoint, ProgressResponse } from '../types';
 import { optionLetter } from '../utils/format';
 
 type ProgressTab = 'topics' | 'mistakes' | 'recall';
@@ -28,7 +29,7 @@ function ChoiceList({ indexes, options }: { indexes: number[]; options: string[]
 
 export function ProgressPage() {
   useDocumentTitle('Progress — bitsNbits');
-  const navigate = useNavigate();
+  const navigate = usePageNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const tabParam = searchParams.get('tab');
@@ -36,6 +37,7 @@ export function ProgressPage() {
 
   const [subjectFilter, setSubjectFilter] = useState('ALL');
   const [data, setData] = useState<ProgressResponse | null>(null);
+  const [dailySeries, setDailySeries] = useState<AccuracyDayPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
@@ -49,8 +51,9 @@ export function ProgressPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await getProgress(subj);
+      const [res, dash] = await Promise.all([getProgress(subj), getDashboardData()]);
       setData(res);
+      setDailySeries(dash.accuracy30Days.slice(-14));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong while computing topic accuracy.');
     } finally {
@@ -246,6 +249,39 @@ export function ProgressPage() {
                     </div>
                   </div>
 
+                  {dailySeries.length > 0 && (
+                    <section className="daily-bars-card" aria-label="Daily correct and wrong answers (last 14 days)">
+                      <div className="panel-heading-bar is-compact">
+                        <h2 className="section-title">Daily correct &amp; wrong (14 days)</h2>
+                        <span className="meta-mono is-sm">Solid = Correct · Hatched = Wrong</span>
+                      </div>
+                      <div className="daily-bars-grid">
+                        {(() => {
+                          const maxTotal = Math.max(1, ...dailySeries.map((d) => d.count));
+                          return dailySeries.map((d) => {
+                            const wrongCount = Math.max(0, d.count - d.correct);
+                            const correctPct = Math.round((d.correct / maxTotal) * 100);
+                            const wrongPct = Math.round((wrongCount / maxTotal) * 100);
+                            const label = `${d.label}: ${d.correct} correct, ${wrongCount} wrong`;
+                            return (
+                              <div key={d.dateKey} className="daily-bar-col" title={label} aria-label={label}>
+                                <div className="daily-bar-stack" aria-hidden="true">
+                                  {wrongCount > 0 && (
+                                    <span className="daily-bar-wrong" style={{ height: `${wrongPct}%` }} />
+                                  )}
+                                  {d.correct > 0 && (
+                                    <span className="daily-bar-correct" style={{ height: `${correctPct}%` }} />
+                                  )}
+                                </div>
+                                <span className="daily-bar-day">{d.shortLabel.split(' ').slice(-1)[0]}</span>
+                              </div>
+                            );
+                          });
+                        })()}
+                      </div>
+                    </section>
+                  )}
+
                   <section className="stack-md reveal" aria-label="Topics ordered weakest first">
                     <div className="panel-heading-bar is-rule-free">
                       <h2 className="section-title">Topics (weakest first)</h2>
@@ -299,7 +335,7 @@ export function ProgressPage() {
                             </div>
                             <div>
                               <Link
-                                className="btn btn-sm"
+                                className="btn btn-secondary btn-sm"
                                 to={`/quiz?subject=${encodeURIComponent(t.subject)}&topic=${encodeURIComponent(t.topic)}`}
                               >
                                 Practise
@@ -328,7 +364,7 @@ export function ProgressPage() {
                         >
                           {resetting ? 'Resetting…' : 'Yes, reset history'}
                         </button>
-                        <button type="button" className="btn btn-sm" onClick={() => setConfirmResetOpen(false)}>
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmResetOpen(false)}>
                           Cancel
                         </button>
                       </div>
