@@ -63,12 +63,11 @@ export function DashboardProgressTrends({
       <div className="dashboard-trend-graphs">
         <AccuracyLineChart
           series={accuracySeries}
-          emptyMessage="Your progress appears after your first answer."
           periodLabel={periodLabel}
+          monthly={range === 365}
         />
         <DailyOutcomeBars
           series={series}
-          emptyMessage="Your progress appears after your first answer."
           periodLabel={periodLabel}
           monthly={range === 365}
         />

@@ -1,15 +1,11 @@
 import { useState } from 'react';
 import { PageTransitionLink as Link } from '../PageTransition';
 import type { TodayGoalData, TodaySquare } from '../../types';
+import { FloatingChartTooltip, focusTooltip, pointerTooltip, type FloatingChartTooltipState } from './FloatingChartTooltip';
 
 function formatSquareLabel(sq: TodaySquare): string {
-  if (sq.status === 'correct') {
-    return `Question ${sq.index}: Correct${sq.topic ? ` (${sq.topic})` : ''}`;
-  }
-  if (sq.status === 'wrong') {
-    return `Question ${sq.index}: Wrong${sq.topic ? ` (${sq.topic})` : ''}`;
-  }
-  return `Question ${sq.index}: Remaining`;
+  const status = sq.status === 'correct' ? 'Correct' : sq.status === 'wrong' ? 'Wrong' : 'Remaining';
+  return `Question ${sq.index} · ${status}`;
 }
 
 export function TodaySquares({
@@ -23,7 +19,8 @@ export function TodaySquares({
   accuracyThisWeek: number | null;
   compact?: boolean;
 }) {
-  const [readout, setReadout] = useState('');
+  const [tooltip, setTooltip] = useState<FloatingChartTooltipState | null>(null);
+  const displayedAnswered = Math.min(todayGoal.answered, todayGoal.target);
   const streakLabel = currentStreak === 1 ? '1-day streak' : `${currentStreak}-day streak`;
   const accText = accuracyThisWeek === null
     ? (compact ? 'No weekly accuracy yet' : '—')
@@ -35,8 +32,7 @@ export function TodaySquares({
         <div className="dash-hero-left">
           {!compact && <span className="kicker is-tight">Today · Daily goal</span>}
           <h1 className="dash-today-title">
-            Today <span className="dash-today-num">{todayGoal.answered}</span>
-            <span className="dash-today-denom"> / {todayGoal.target}</span>
+            Today {displayedAnswered} / {todayGoal.target}
           </h1>
           <div className="today-meta">
             <span><strong>{streakLabel}</strong></span>
@@ -57,8 +53,11 @@ export function TodaySquares({
           </div>
         </div>
         <div className="dash-hero-action">
-          <Link className="btn btn-violet" to="/quiz">
-            {compact ? 'Start practising' : 'Start practising →'}
+          <Link className={`btn ${compact ? 'btn-primary dashboard-goal-cta' : 'btn-violet'}`} to="/quiz">
+            {compact && <span className="hero-cta-shine" aria-hidden="true" />}
+            <span className={compact ? 'hero-cta-content' : undefined}>
+              {compact ? 'Start practising' : 'Start practising →'}
+            </span>
           </Link>
         </div>
       </div>
@@ -87,18 +86,47 @@ export function TodaySquares({
                 type="button"
                 className={cls}
                 aria-label={label}
-                title={label}
-                onMouseEnter={() => setReadout(label)}
-                onFocus={() => setReadout(label)}
-                onClick={() => setReadout(label)}
-                onMouseLeave={() => setReadout('')}
-                onBlur={() => setReadout('')}
+                onPointerMove={(event) => {
+                  if (event.pointerType !== 'touch') {
+                    const next = pointerTooltip(label, event.clientX, event.clientY, 'pointer');
+                    const content = document.getElementById('main-content')?.getBoundingClientRect();
+                    if (content) {
+                      const maxWidth = Math.min(250, Math.max(0, content.width - 16));
+                      next.left = Math.max(content.left + 8, Math.min(content.right - maxWidth - 8, next.left));
+                    }
+                    setTooltip(next);
+                  }
+                }}
+                onPointerUp={(event) => {
+                  if (event.pointerType === 'touch') {
+                    const next = pointerTooltip(label, event.clientX, event.clientY, 'above');
+                    const content = document.getElementById('main-content')?.getBoundingClientRect();
+                    if (content) {
+                      const maxWidth = Math.min(250, Math.max(0, content.width - 16));
+                      next.left = Math.max(content.left + 8, Math.min(content.right - maxWidth - 8, next.left));
+                    }
+                    setTooltip(next);
+                  }
+                }}
+                onFocus={(event) => {
+                  if (event.currentTarget.matches(':focus-visible')) {
+                    const next = focusTooltip(label, event.currentTarget);
+                    const content = document.getElementById('main-content')?.getBoundingClientRect();
+                    if (content) {
+                      const maxWidth = Math.min(250, Math.max(0, content.width - 16));
+                      next.left = Math.max(content.left + 8, Math.min(content.right - maxWidth - 8, next.left));
+                    }
+                    setTooltip(next);
+                  }
+                }}
+                onPointerLeave={() => setTooltip(null)}
+                onBlur={() => setTooltip(null)}
               />
             );
           })}
         </div>
-        {todayGoal.answered > todayGoal.target && (
-          <span className="today-note">Goal met · showing latest {todayGoal.target}</span>
+        {todayGoal.answered >= todayGoal.target && (
+          <span className="today-note">Daily goal met</span>
         )}
       </div>
 
@@ -119,10 +147,8 @@ export function TodaySquares({
             </span>
           </div>
         )}
-        <span className="dash-readout" aria-live="polite">
-          {readout}
-        </span>
       </div>
+      <FloatingChartTooltip state={tooltip} />
     </section>
   );
 }
