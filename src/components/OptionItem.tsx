@@ -8,6 +8,7 @@ interface OptionItemProps {
   selected: boolean;
   submitted: boolean;
   isCorrectOption: boolean;
+  showUnselectedCorrect?: boolean;
   onSelect: () => void;
   buttonRef?: (el: HTMLButtonElement | null) => void;
 }
@@ -19,6 +20,7 @@ export function OptionItem({
   selected,
   submitted,
   isCorrectOption,
+  showUnselectedCorrect = false,
   onSelect,
   buttonRef,
 }: OptionItemProps) {
@@ -29,20 +31,20 @@ export function OptionItem({
   if (!submitted) {
     if (selected) {
       classes.push('is-selected');
-      indicatorText = isMSQ ? '✓' : '■';
+      indicatorText = isMSQ ? '✓' : '';
     }
   } else if (isCorrectOption && selected) {
     classes.push('is-correct');
     indicatorText = '✓';
-    stateTag = '✓ Correct pick';
+    stateTag = 'Correct';
   } else if (isCorrectOption && !selected) {
-    classes.push('is-missed');
+    classes.push(showUnselectedCorrect && !isMSQ ? 'is-correct' : 'is-missed');
     indicatorText = '✓';
-    stateTag = '✓ Correct answer';
+    stateTag = showUnselectedCorrect && !isMSQ ? 'Correct' : 'Missed';
   } else if (!isCorrectOption && selected) {
     classes.push('is-wrong');
     indicatorText = '×';
-    stateTag = '× Wrong pick';
+    stateTag = 'Your answer · Wrong';
   } else {
     classes.push('is-dimmed');
   }
@@ -57,14 +59,16 @@ export function OptionItem({
       disabled={submitted}
       onClick={onSelect}
     >
-      <span className={`option-indicator${isMSQ ? '' : ' is-radio'}`} aria-hidden="true">
-        {indicatorText}
-      </span>
-      <span className="option-key">{optionLetter(displayPos)}.</span>
+      <span className="option-key">{optionLetter(displayPos)}</span>
       <span className="option-text">
         <RichText text={text} />
       </span>
-      {stateTag ? <span className="option-state-tag">{stateTag}</span> : <span className="sr-only" />}
+      <span className="option-trailing">
+        {stateTag ? <span className="option-state-tag">{stateTag}</span> : null}
+        <span className={`option-indicator${isMSQ ? '' : ' is-radio'}`} aria-hidden="true">
+          {indicatorText}
+        </span>
+      </span>
     </button>
   );
 }

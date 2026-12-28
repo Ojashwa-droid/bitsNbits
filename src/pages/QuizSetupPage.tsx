@@ -279,7 +279,9 @@ export function QuizSetupPage() {
                   onChange={(event) => handleUnseenChange(event.target.checked)}
                 />
                 <span>Only include never-attempted questions</span>
-                <span className="meta-mono">{matchingQuestions.length} available</span>
+                <span className="meta-mono">
+                  {matchingQuestions.length} {unseenOnly ? 'unseen' : 'matching'}
+                </span>
               </label>
 
               <div className="field-group">
@@ -413,7 +415,7 @@ export function QuizSetupPage() {
                 </li>
                 <li className="summary-row">
                   <span className="summary-key">Marking</span>
-                  <span className="summary-val">0 negative / no partial</span>
+                  <span className="summary-val">MCQ −1/3 · MSQ exact match</span>
                 </li>
               </ul>
               <div className="stack-sm">

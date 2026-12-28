@@ -22,6 +22,8 @@ export interface Question {
   subject: string;
   topic: string;
   type: QuestionType;
+  /** Optional mark value supplied by a question source. Missing values use 1 mark. */
+  marks?: number;
   difficulty: Difficulty;
   stem: string;
   options: string[];

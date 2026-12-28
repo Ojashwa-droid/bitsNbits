@@ -12,6 +12,8 @@ interface QuestionCardProps {
   onToggleOption: (displayPos: number) => void;
   optionButtonRefs?: React.MutableRefObject<Array<HTMLButtonElement | null>>;
   inlineError?: string;
+  paused?: boolean;
+  onResume?: () => void;
   children?: ReactNode;
 }
 
@@ -24,41 +26,47 @@ export function QuestionCard({
   onToggleOption,
   optionButtonRefs,
   inlineError,
+  paused = false,
+  onResume,
   children,
 }: QuestionCardProps) {
   const isMSQ = question.type === 'MSQ';
 
   return (
-    <section className="question-panel" aria-label="Question">
-      <div className={`quiz-type-banner${isMSQ ? ' is-msq' : ''}`}>
-        <span className="quiz-type-label">{isMSQ ? 'MSQ: Multi select' : 'MCQ: Single select'}</span>
-        <span className="quiz-type-rule">{isMSQ ? 'Select all that apply (exact match)' : 'Select one answer'}</span>
+    <section className="question-panel quiz-question-flow" aria-label="Question">
+      <div className="quiz-question-pausable">
+        <h1 className="quiz-stem">
+          <RichText text={question.stem} />
+        </h1>
+        <div className="options-list" role={isMSQ ? 'group' : 'radiogroup'} aria-label="Answer options">
+          {displayOrder.map((origIdx, displayPos) => (
+            <OptionItem
+              key={`${question.id}-${origIdx}`}
+              displayPos={displayPos}
+              text={question.options[origIdx]}
+              isMSQ={isMSQ}
+              selected={selected.includes(origIdx)}
+              submitted={submitted}
+              isCorrectOption={submitted && correctIndexes.includes(origIdx)}
+              onSelect={() => onToggleOption(displayPos)}
+              buttonRef={(el) => {
+                if (optionButtonRefs) optionButtonRefs.current[displayPos] = el;
+              }}
+            />
+          ))}
+        </div>
+        {inlineError && (
+          <p className="inline-notice is-error mt-sm" role="alert">
+            {inlineError}
+          </p>
+        )}
+        {paused && (
+          <div className="quiz-paused-overlay" role="status" aria-live="polite">
+            <strong>Paused</strong>
+            <button type="button" className="btn btn-primary" onClick={onResume}>Resume</button>
+          </div>
+        )}
       </div>
-      <h1 className="quiz-stem">
-        <RichText text={question.stem} />
-      </h1>
-      <div className="options-list" role={isMSQ ? 'group' : 'radiogroup'} aria-label="Answer options">
-        {displayOrder.map((origIdx, displayPos) => (
-          <OptionItem
-            key={`${question.id}-${origIdx}`}
-            displayPos={displayPos}
-            text={question.options[origIdx]}
-            isMSQ={isMSQ}
-            selected={selected.includes(origIdx)}
-            submitted={submitted}
-            isCorrectOption={submitted && correctIndexes.includes(origIdx)}
-            onSelect={() => onToggleOption(displayPos)}
-            buttonRef={(el) => {
-              if (optionButtonRefs) optionButtonRefs.current[displayPos] = el;
-            }}
-          />
-        ))}
-      </div>
-      {inlineError && (
-        <p className="inline-notice is-error mt-sm" role="alert">
-          {inlineError}
-        </p>
-      )}
       {children}
     </section>
   );
