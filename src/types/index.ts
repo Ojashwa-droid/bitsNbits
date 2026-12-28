@@ -354,6 +354,11 @@ export interface DashboardData {
       wrong: number;
       accuracy: number;
     }>;
+    topicsInProgress: Array<{
+      subject: string;
+      topic: string;
+      answered: number;
+    }>;
     mistakes: MistakeEntry[];
     unseenQuestionCount: number;
   };

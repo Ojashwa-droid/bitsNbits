@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { PageTransitionLink as Link, usePageContentTransition, usePageEntryMotion, usePageNavigate } from './PageTransition';
 import { TopBar } from './TopBar';
@@ -21,6 +22,7 @@ export function Layout({
   onNavigate,
 }: LayoutProps) {
   const { signOut, user } = useAuth();
+  const { pathname } = useLocation();
   const navigate = usePageNavigate();
   const isPageTransitioning = usePageContentTransition();
   const useEntryMotion = usePageEntryMotion();
@@ -60,22 +62,35 @@ export function Layout({
               </svg>
               <span>bitsNbits</span>
             </Link>
-            <span className="footer-tagline">{footerText || 'GATE CSE recall practice'}</span>
+            <span className="footer-tagline">Turn your notes into daily recall.</span>
           </div>
-          <nav className="footer-links" aria-label="Footer">
-            {(footerLinks || []).map((lnk) => (
-              <Link key={lnk.to + lnk.label} to={lnk.to} onClick={handleLinkClick(lnk.to)}>
-                {lnk.label}
-              </Link>
-            ))}
+          <nav className="footer-navigation" aria-label="Footer">
+            {[
+              { label: 'Dashboard', to: '/dashboard' },
+              { label: 'Upload', to: '/upload' },
+              { label: 'Quiz', to: '/quiz' },
+              { label: 'Progress', to: '/progress' },
+            ].map((lnk) => {
+              const isCurrent = lnk.to === '/quiz' ? pathname.startsWith('/quiz') : pathname === lnk.to;
+              return (
+                <Link
+                  key={lnk.to}
+                  to={lnk.to}
+                  onClick={handleLinkClick(lnk.to)}
+                  aria-current={isCurrent ? 'page' : undefined}
+                >
+                  {lnk.label}
+                </Link>
+              );
+            })}
             {user && (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={handleSignOut}>
+              <button type="button" className="footer-signout" onClick={handleSignOut}>
                 Sign out
               </button>
             )}
           </nav>
           <div className="footer-bottom">
-            <span className="footer-copyright">Turn your notes into daily recall.</span>
+            <span className="footer-copyright">© 2026 bitsNbits · GATE CSE recall practice</span>
             <span className="illustration-credits">
               Illustrations by{' '}
               <a href="https://storyset.com" target="_blank" rel="noreferrer noopener">Storyset</a>

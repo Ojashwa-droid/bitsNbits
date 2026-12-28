@@ -65,7 +65,7 @@ export function DashboardPage() {
         key: subject.code,
         label: subject.name,
         accuracy: subject.accuracy,
-        subText: `${subject.correct}/${subject.answered} answers correct · ${subject.questionCount} in bank`,
+        subText: `${subject.correct}/${subject.answered} first attempts correct · ${subject.questionCount} in bank`,
       }));
 
     const emptySubjects = dashboard.subjectBars.filter((subject) => subject.questionCount === 0);
@@ -82,6 +82,32 @@ export function DashboardPage() {
       : null;
     const weakestContent = weakestItems.length > 0 ? (
       <AccuracyBarList items={weakestItems} />
+    ) : dashboard.topicsInProgress.length > 0 ? (
+      <div className="dashboard-topic-progress-list">
+        <p className="dashboard-topic-progress-intro">Closest to being ranked</p>
+        {dashboard.topicsInProgress.map((topic) => {
+          const progress = Math.min(100, (topic.answered / 5) * 100);
+          const to = `/quiz?mode=weak&subject=${encodeURIComponent(topic.subject)}&topic=${encodeURIComponent(topic.topic)}&count=10`;
+          return (
+            <Link className="dashboard-topic-progress-row" key={`${topic.subject}::${topic.topic}`} to={to}>
+              <span className="dashboard-topic-progress-heading">
+                <span className="dashboard-topic-progress-name">{topic.topic}</span>
+                <span className="dashboard-topic-progress-count">{topic.answered} of 5 attempted</span>
+              </span>
+              <span
+                className="dashboard-topic-progress-track"
+                role="progressbar"
+                aria-label={`${topic.topic}: ${topic.answered} of 5 questions attempted`}
+                aria-valuemin={0}
+                aria-valuemax={5}
+                aria-valuenow={topic.answered}
+              >
+                <span style={{ width: `${progress}%` }} />
+              </span>
+            </Link>
+          );
+        })}
+      </div>
     ) : (
       <p className="dashboard-action-copy">Attempt 5 questions in a topic to see it ranked.</p>
     );
@@ -125,19 +151,18 @@ export function DashboardPage() {
           <div className="dashboard-actions-grid">
             <article className="dashboard-action">
               <div className="dashboard-action-heading">
+                <strong className="dashboard-action-count">{dashboard.mistakes.length}</strong>
                 <h3>Mistakes to clear</h3>
-                <span className="meta-mono">{dashboard.mistakes.length}</span>
               </div>
-              {dashboard.mistakes.length > 0
-                ? <Link className="btn btn-secondary btn-sm" to="/progress?tab=mistakes#panel-mistakes">Review mistakes</Link>
-                : <p className="dashboard-action-copy">No mistakes to clear</p>}
+              {dashboard.mistakes.length > 0 && (
+                <Link className="btn btn-secondary btn-sm" to="/progress?tab=mistakes#panel-mistakes">Review mistakes</Link>
+              )}
             </article>
 
             {weakestTopic && reviseLink && (
               <article className="dashboard-action">
                 <div className="dashboard-action-heading">
                   <h3>Revise next</h3>
-                  <span className="meta-mono">Weakest topic</span>
                 </div>
                   <p className="dashboard-action-focus">{weakestTopic.topic}</p>
                   <p className="dashboard-action-copy">
@@ -150,16 +175,11 @@ export function DashboardPage() {
             {hasQuestions && (
               <article className="dashboard-action">
                 <div className="dashboard-action-heading">
+                  <strong className="dashboard-action-count">{dashboard.unseenQuestionCount}</strong>
                   <h3>Unseen questions</h3>
-                  <span className="meta-mono">{dashboard.unseenQuestionCount}</span>
                 </div>
-                <p className="dashboard-action-copy">
-                  {dashboard.unseenQuestionCount > 0
-                    ? `${dashboard.unseenQuestionCount} ${dashboard.unseenQuestionCount === 1 ? 'question has' : 'questions have'} never been attempted.`
-                    : 'You have attempted every question currently in your bank.'}
-                </p>
                 {dashboard.unseenQuestionCount > 0 ? (
-                  <Link className="btn btn-secondary btn-sm" to="/quiz?unseen=1&count=10">Practise new questions</Link>
+                  <Link className="btn btn-primary btn-sm" to="/quiz?unseen=1&count=10">Practise new</Link>
                 ) : (
                   <Link className="btn btn-secondary btn-sm" to="/upload">Upload notes</Link>
                 )}
@@ -195,7 +215,7 @@ export function DashboardPage() {
                   aria-expanded={showEmptySubjects}
                   onClick={() => setShowEmptySubjects((open) => !open)}
                 >
-                  {showEmptySubjects ? 'Hide' : 'Add notes'} for {emptySubjects.length} more subjects
+                  {showEmptySubjects ? 'Hide subjects without notes' : `Add notes for ${emptySubjects.length} more subjects`}
                   <span aria-hidden="true">{showEmptySubjects ? '−' : '+'}</span>
                 </button>
                 {showEmptySubjects && (

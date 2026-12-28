@@ -296,7 +296,7 @@ function buildPersonalDashboardData(questions: Question[], allAttempts: Attempt[
   const todayAttempts = graded
     .filter((attempt) => toLocalDateKey(attempt.timestamp) === todayKey)
     .sort((a, b) => a.timestamp - b.timestamp);
-  const todayVisible = todayAttempts.slice(-DAILY_GOAL);
+  const todayVisible = todayAttempts.slice(0, DAILY_GOAL);
   const todayCorrect = todayAttempts.filter((attempt) => attempt.correct).length;
   const todayWrong = todayAttempts.length - todayCorrect;
   const todaySquares: TodaySquare[] = Array.from({ length: DAILY_GOAL }, (_, index) => {
@@ -475,6 +475,11 @@ function buildPersonalDashboardData(questions: Question[], allAttempts: Attempt[
     .map((topic) => ({ ...topic, accuracy: Math.round((topic.correct / topic.answered) * 100) }))
     .sort((a, b) => a.accuracy - b.accuracy || b.wrong - a.wrong || b.answered - a.answered)
     .slice(0, 3);
+  const topicsInProgress = Array.from(topicMap.values())
+    .filter((topic) => topic.answered > 0 && topic.answered < 5)
+    .sort((a, b) => b.answered - a.answered || a.topic.localeCompare(b.topic))
+    .slice(0, 3)
+    .map(({ subject, topic, answered }) => ({ subject, topic, answered }));
 
   const questionById = new Map(questions.map((question) => [question.id, question]));
   const latestByQuestion = new Map<string, Attempt>();
@@ -513,6 +518,7 @@ function buildPersonalDashboardData(questions: Question[], allAttempts: Attempt[
     questionBankCount: questions.length,
     subjectBars,
     weakestTopics,
+    topicsInProgress,
     mistakes,
     unseenQuestionCount: questions.filter((question) => !attemptedQuestionIds.has(question.id)).length,
   };
@@ -1177,8 +1183,7 @@ export async function getDashboardData(): Promise<DashboardData> {
     .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
   const todayCorrect = todayAttempts.filter((a) => a.correct).length;
   const todayWrong = todayAttempts.length - todayCorrect;
-  const visibleToday =
-    todayAttempts.length > DAILY_GOAL ? todayAttempts.slice(todayAttempts.length - DAILY_GOAL) : todayAttempts;
+  const visibleToday = todayAttempts.slice(0, DAILY_GOAL);
 
   const todaySquares = Array.from({ length: DAILY_GOAL }, (_, sq) => {
     const item = visibleToday[sq];

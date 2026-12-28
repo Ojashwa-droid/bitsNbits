@@ -1,66 +1,64 @@
 import { useRef, useState } from 'react';
 import type { AccuracyDayPoint } from '../../types';
 import { FloatingChartTooltip, focusTooltip, pointerTooltip, type FloatingChartTooltipState } from './FloatingChartTooltip';
-
-function pointLabel(point: AccuracyDayPoint): string {
-  const wrong = point.count - point.correct;
-  return `${point.label}: ${point.correct} correct, ${wrong} wrong, ${point.accuracy === null ? 'no accuracy yet' : `${point.accuracy}% accuracy`}`;
-}
+import { useResponsiveChartLayout } from './useResponsiveChartLayout';
+import { formatProgressPointLabel, getProgressTickIndexes } from './progressChartLabel';
 
 export function AccuracyLineChart({
   series,
-  emptyMessage = 'No answers yet.',
   periodLabel = '30 days',
+  monthly = false,
 }: {
   series: AccuracyDayPoint[];
-  emptyMessage?: string;
   periodLabel?: string;
+  monthly?: boolean;
 }) {
   const [tooltip, setTooltip] = useState<FloatingChartTooltipState | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const W = 560;
-  const H = 196;
-  const padL = 40;
+  const plotRef = useRef<HTMLDivElement>(null);
+  const { width: W, plotHeight } = useResponsiveChartLayout(plotRef);
+  const padL = 48;
   const padR = 12;
-  const padT = 14;
-  const padB = 30;
+  const padT = 12;
+  const padB = 32;
+  const H = plotHeight + padT + padB;
   const plotW = W - padL - padR;
-  const plotH = H - padT - padB;
-  const xStep = series.length > 1 ? plotW / (series.length - 1) : 0;
-  const xAt = (index: number) => Number((padL + index * xStep).toFixed(1));
+  const plotH = plotHeight;
+  const xStep = series.length > 0 ? plotW / series.length : plotW;
+  const xAt = (index: number) => Number((padL + xStep * (index + 0.5)).toFixed(2));
   const yAt = (pct: number) => Number((padT + plotH - (pct / 100) * plotH).toFixed(1));
   const practicedPoints = series.flatMap((point, index) =>
     point.accuracy === null ? [] : [`${xAt(index)},${yAt(point.accuracy)}`],
   );
-  const hasAnswers = practicedPoints.length > 0;
-  const xTickIdxs = series.length >= 3
-    ? [0, Math.floor((series.length - 1) / 2), series.length - 1]
-    : series.length > 0 ? [0] : [];
+  const xTickIdxs = getProgressTickIndexes(series.length, xStep, monthly, series[0]?.shortLabel);
+  const chartTitle = monthly ? 'Monthly accuracy' : 'Daily accuracy';
 
   const nearestIndex = (clientX: number) => {
     if (!svgRef.current || series.length === 0) return -1;
     const rect = svgRef.current.getBoundingClientRect();
     const svgX = ((clientX - rect.left) / rect.width) * W;
-    return series.length === 1
-      ? 0
-      : Math.max(0, Math.min(series.length - 1, Math.round((svgX - padL) / xStep)));
+    return Math.max(0, Math.min(series.length - 1, Math.floor((svgX - padL) / xStep)));
   };
   const showAtPointer = (index: number, clientX: number, clientY: number, placement: 'pointer' | 'above' = 'pointer') => {
     if (index < 0) return;
-    setTooltip(pointerTooltip(pointLabel(series[index]), clientX, clientY, placement));
+    const point = series[index];
+    setTooltip(pointerTooltip(formatProgressPointLabel(point.label, point.correct, point.count - point.correct), clientX, clientY, placement, plotRef.current?.closest('.page-main')));
   };
 
   return (
-    <section className="dash-block dash-block-ruled" aria-label={`Daily accuracy over ${periodLabel}`}>
+    <section className="dash-block dash-block-ruled" aria-label={`${chartTitle} over ${periodLabel}`}>
       <div className="dash-section-head">
-        <h2 className="dash-section-title">Daily accuracy</h2>
+        <h2 className="dash-section-title">{chartTitle}</h2>
+        <span className="meta-mono is-sm">First attempts</span>
       </div>
-      <svg
+      <div className="dashboard-chart-plot" ref={plotRef}>
+        <svg
         ref={svgRef}
         className="chart-svg dashboard-chart-interactive"
         viewBox={`0 0 ${W} ${H}`}
+        style={{ height: `${H}px` }}
         role="img"
-        aria-label={`Line chart of daily accuracy over ${periodLabel}; unanswered dates have no plotted value`}
+        aria-label={`Line chart of ${chartTitle.toLowerCase()} over ${periodLabel}; unanswered dates have no plotted value`}
         onPointerMove={(event) => {
           if (event.pointerType === 'touch') return;
           showAtPointer(nearestIndex(event.clientX), event.clientX, event.clientY);
@@ -72,7 +70,7 @@ export function AccuracyLineChart({
           if (event.pointerType !== 'touch') setTooltip(null);
         }}
       >
-        {[0, 50, 100].map((tick) => {
+        {[0, 25, 50, 75, 100].map((tick) => {
           const y = yAt(tick);
           return (
             <g key={tick}>
@@ -86,8 +84,8 @@ export function AccuracyLineChart({
           <circle key={`dot-${point.dateKey}`} className="chart-dot" cx={xAt(index)} cy={yAt(point.accuracy)} r={3.75} pointerEvents="none" />
         ))}
         {series.map((point, index) => {
-          const label = pointLabel(point);
-          const cy = point.accuracy === null ? H - padB / 2 : yAt(point.accuracy);
+          const label = formatProgressPointLabel(point.label, point.correct, point.count - point.correct);
+          const cy = point.accuracy === null ? padT + plotH : yAt(point.accuracy);
           return (
             <circle
               key={point.dateKey}
@@ -98,18 +96,20 @@ export function AccuracyLineChart({
               tabIndex={0}
               role="img"
               aria-label={label}
-              onFocus={(event) => setTooltip(focusTooltip(label, event.currentTarget))}
+              onFocus={(event) => setTooltip(focusTooltip(label, event.currentTarget, plotRef.current?.closest('.page-main')))}
               onBlur={() => setTooltip(null)}
             />
           );
         })}
-        {xTickIdxs.map((index, position) => {
-          const anchor = position === 0 ? 'start' : position === xTickIdxs.length - 1 ? 'end' : 'middle';
-          const label = index === series.length - 1 && periodLabel !== '12 months' ? 'Today' : series[index].shortLabel;
-          return <text key={index} className="chart-axis-text" x={xAt(index)} y={H - 8} textAnchor={anchor}>{label}</text>;
+        {xTickIdxs.map((index) => {
+          const label = monthly
+            ? series[index].shortLabel
+            : index === series.length - 1 ? 'Today' : series[index].shortLabel;
+          return <text key={index} className="chart-axis-text" x={xAt(index)} y={H - 8} textAnchor="middle">{label}</text>;
         })}
-      </svg>
-      {!hasAnswers && <p className="dashboard-chart-empty">{emptyMessage}</p>}
+        </svg>
+      </div>
+      <div className="dashboard-chart-legend" aria-hidden="true" />
       <FloatingChartTooltip state={tooltip} />
     </section>
   );

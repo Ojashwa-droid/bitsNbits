@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { ActivityCell, ActivityMonth } from '../../types';
 import { FloatingChartTooltip, focusTooltip, pointerTooltip, type FloatingChartTooltipState } from './FloatingChartTooltip';
 
@@ -22,31 +22,38 @@ export function ActivityGrid({
   const todayCell = cells.find((cell) => cell.dateKey === todayKey);
   const [readout, setReadout] = useState(todayCell ? buildHeatmapLabel(todayCell) : '');
   const [cellSize, setCellSize] = useState(12);
-  const [compactLayout, setCompactLayout] = useState(() => window.innerWidth < 768);
   const [tooltip, setTooltip] = useState<FloatingChartTooltipState | null>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
+  const followCurrentMonthRef = useRef(true);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const touchMovedRef = useRef(false);
+  const lastPointerTypeRef = useRef<string>('');
+  const suppressHoverUntilRef = useRef(0);
 
   useEffect(() => {
     setReadout(todayCell ? buildHeatmapLabel(todayCell) : '');
   }, [cells, todayCell]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const calendar = calendarRef.current;
     if (!calendar) return;
 
     const recalculateCellSize = () => {
-      const allWeeks = months.reduce((total, month) => total + (month.weekCount ?? 5), 0);
-      const requiredFullWidth = allWeeks * 10 + Math.max(0, allWeeks - months.length) * 3 + Math.max(0, months.length - 1) * 12;
-      const useCompactLayout = window.innerWidth < 768 || calendar.clientWidth < requiredFullWidth;
-      setCompactLayout(useCompactLayout);
-      const visibleMonths = useCompactLayout ? months.filter((month) => month.inLast3Months) : months;
-      const weekCount = visibleMonths.reduce((total, month) => total + (month.weekCount ?? 5), 0);
-      const monthCount = visibleMonths.length;
-      const innerGaps = Math.max(0, weekCount - monthCount) * 3;
-      const monthGaps = Math.max(0, monthCount - 1) * 12;
-      const available = calendar.clientWidth - innerGaps - monthGaps;
-      const nextSize = weekCount > 0 ? Math.max(10, Math.min(18, available / weekCount)) : 12;
+      const width = calendar.clientWidth;
+      let nextSize = 12;
+      const maxVisible = Math.min(months.length, width < 600 ? 3 : width < 1024 ? 6 : 12);
+
+      for (let count = 1; count <= maxVisible; count++) {
+        const visibleMonths = months.slice(-count);
+        const weekCount = visibleMonths.reduce((total, month) => total + (month.weekCount ?? 5), 0);
+        const innerGaps = visibleMonths.reduce((total, month) => total + Math.max(0, (month.weekCount ?? 5) - 1) * 3, 0);
+        const monthGaps = Math.max(0, count - 1) * 12;
+        const candidateSize = (width - innerGaps - monthGaps) / weekCount;
+        if (candidateSize >= 12 && candidateSize <= 18) nextSize = candidateSize;
+      }
+
       setCellSize((current) => Math.abs(current - nextSize) < 0.05 ? current : nextSize);
+      if (followCurrentMonthRef.current) calendar.scrollLeft = calendar.scrollWidth;
     };
 
     recalculateCellSize();
@@ -59,6 +66,12 @@ export function ActivityGrid({
     };
   }, [months]);
 
+  useLayoutEffect(() => {
+    if (followCurrentMonthRef.current && calendarRef.current) {
+      calendarRef.current.scrollLeft = calendarRef.current.scrollWidth;
+    }
+  }, [cellSize, months]);
+
   const showPointerTooltip = (label: string, clientX: number, clientY: number, placement: 'pointer' | 'above' = 'pointer') => {
     setTooltip(pointerTooltip(label, clientX, clientY, placement));
   };
@@ -69,7 +82,36 @@ export function ActivityGrid({
         <h2 className="dash-section-title">Activity</h2>
         <span className="meta-mono is-sm">12 months</span>
       </div>
-      <div className={`heatmap-calendar${compactLayout ? ' is-compact' : ''}`} ref={calendarRef} style={{ '--heat-cell-size': `${cellSize}px` } as CSSProperties} role="group" aria-label={compactLayout ? 'Daily practice activity for the last 3 months' : 'Daily practice activity for the last 12 months'}>
+      <div
+        className="heatmap-calendar"
+        ref={calendarRef}
+        style={{ '--heat-cell-size': `${cellSize}px` } as CSSProperties}
+        role="group"
+        tabIndex={0}
+        aria-label="Daily practice activity for the last 12 months. Scroll horizontally to browse older months."
+        onScroll={(event) => {
+          setTooltip(null);
+          suppressHoverUntilRef.current = performance.now() + 180;
+          const element = event.currentTarget;
+          followCurrentMonthRef.current = element.scrollLeft >= element.scrollWidth - element.clientWidth - 2;
+        }}
+        onPointerDown={(event) => {
+          lastPointerTypeRef.current = event.pointerType;
+          if (event.pointerType === 'touch') {
+            touchStartRef.current = { x: event.clientX, y: event.clientY };
+            touchMovedRef.current = false;
+          }
+        }}
+        onPointerMove={(event) => {
+          const start = touchStartRef.current;
+          if (event.pointerType === 'touch' && start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) {
+            touchMovedRef.current = true;
+            setTooltip(null);
+          }
+        }}
+        onPointerCancel={() => { touchStartRef.current = null; touchMovedRef.current = false; }}
+        onPointerUp={() => { touchStartRef.current = null; }}
+      >
         <div className="heatmap-months">
           {months.map((month) => {
             const monthKey = month.dateKey?.slice(0, 7);
@@ -100,10 +142,14 @@ export function ActivityGrid({
                       aria-label={label}
                       onMouseEnter={() => setReadout(label)}
                       onPointerMove={(event) => {
-                        if (event.pointerType !== 'touch') showPointerTooltip(label, event.clientX, event.clientY);
+                        if (event.pointerType !== 'touch' && performance.now() >= suppressHoverUntilRef.current) {
+                          showPointerTooltip(label, event.clientX, event.clientY);
+                        }
                       }}
                       onPointerUp={(event) => {
-                        if (event.pointerType === 'touch') showPointerTooltip(label, event.clientX, event.clientY, 'above');
+                        if (event.pointerType === 'touch' && !touchMovedRef.current) {
+                          showPointerTooltip(label, event.clientX, event.clientY, 'above');
+                        }
                       }}
                       onPointerLeave={(event) => {
                         if (event.pointerType !== 'touch') setTooltip(null);
@@ -119,7 +165,9 @@ export function ActivityGrid({
                       }}
                       onClick={(event) => {
                         setReadout(label);
-                        if (event.detail > 0 && 'ontouchstart' in window) showPointerTooltip(label, event.clientX, event.clientY, 'above');
+                        if (lastPointerTypeRef.current === 'touch' && !touchMovedRef.current) {
+                          showPointerTooltip(label, event.clientX, event.clientY, 'above');
+                        }
                       }}
                     />
                   );
