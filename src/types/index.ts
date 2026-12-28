@@ -57,6 +57,8 @@ export interface UploadBatch {
   fileSize: number;
   subject: string;
   noteType: string;
+  topic?: string;
+  subtopic?: string;
   addedCount: number;
   droppedCount: number;
   dropReasons: string[];

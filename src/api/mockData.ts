@@ -3,37 +3,12 @@ import type {
   NoteTypeOption,
   Question,
   QuestionPoolTemplate,
-  SubjectInfo,
 } from '../types';
+import { SUBJECT_CATALOG } from '../data/taxonomy';
 
 export const DAILY_GOAL = 20;
 
-export const SUBJECT_CATALOG: SubjectInfo[] = [
-  {
-    code: 'DBMS',
-    name: 'Database Management Systems',
-    shortName: 'DBMS',
-    description: 'Normalization, transactions, indexing, SQL, and relational algebra.',
-  },
-  {
-    code: 'OS',
-    name: 'Operating Systems',
-    shortName: 'OS',
-    description: 'CPU scheduling, synchronization, deadlocks, memory, and paging.',
-  },
-  {
-    code: 'CN',
-    name: 'Computer Networks',
-    shortName: 'CN',
-    description: 'IPv4 subnetting, TCP congestion control, routing, and DNS.',
-  },
-  {
-    code: 'Algorithms',
-    name: 'Algorithms',
-    shortName: 'Algorithms',
-    description: 'Asymptotics, greedy, dynamic programming, and graph traversals.',
-  },
-];
+export { SUBJECT_CATALOG };
 
 export const NOTE_TYPES: NoteTypeOption[] = [
   { id: 'handwritten', label: 'Handwritten' },

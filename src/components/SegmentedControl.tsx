@@ -14,6 +14,7 @@ interface SegmentedControlProps<T extends string> {
   mode?: 'radio' | 'toggle';
   labelledBy?: string;
   ariaLabel?: string;
+  className?: string;
   disabled?: boolean;
 }
 
@@ -24,6 +25,7 @@ export function SegmentedControl<T extends string>({
   mode = 'radio',
   labelledBy,
   ariaLabel,
+  className = '',
   disabled = false,
 }: SegmentedControlProps<T>) {
   const groupRef = useRef<HTMLDivElement | null>(null);
@@ -49,7 +51,7 @@ export function SegmentedControl<T extends string>({
   return (
     <div
       ref={groupRef}
-      className="segmented"
+      className={['segmented', className].filter(Boolean).join(' ')}
       role={mode === 'radio' ? 'radiogroup' : 'group'}
       aria-labelledby={labelledBy}
       aria-label={ariaLabel}

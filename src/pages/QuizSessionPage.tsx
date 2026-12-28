@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   advanceQuiz,
   finishQuiz,
@@ -13,6 +13,7 @@ import {
 import { getUrlStateOverride } from '../api/client';
 import { Dialog } from '../components/Dialog';
 import { Layout } from '../components/Layout';
+import { usePageNavigate } from '../components/PageTransition';
 import { QuestionCard } from '../components/QuestionCard';
 import { RichText } from '../components/RichText';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
@@ -22,7 +23,7 @@ import { formatDuration, shuffleIndexes, toDisplayLetters } from '../utils/forma
 
 export function QuizSessionPage() {
   useDocumentTitle('Quiz — bitsNbits');
-  const navigate = useNavigate();
+  const navigate = usePageNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [loading, setLoading] = useState(true);
@@ -43,6 +44,9 @@ export function QuizSessionPage() {
   const [savingReport, setSavingReport] = useState(false);
 
   const [elapsed, setElapsed] = useState(0);
+  const [showTimer, setShowTimer] = useState(true);
+  const [saveNotice, setSaveNotice] = useState('');
+  const [tryAgainLocal, setTryAgainLocal] = useState(false);
 
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [pendingTarget, setPendingTarget] = useState('/');
@@ -65,6 +69,8 @@ export function QuizSessionPage() {
     setReportOpen(false);
     setReportReason('');
     setReportStatus('');
+    setSaveNotice('');
+    setTryAgainLocal(false);
 
     const existing = sess.answers[q.id];
     if (existing && existing.submitted && !existing.skipped) {
@@ -236,6 +242,23 @@ export function QuizSessionPage() {
 
   const handleSubmit = useCallback(async () => {
     if (!currentQuestion || !session || graded || selected.length === 0 || submitting) return;
+    if (tryAgainLocal || session.answers[currentQuestion.id]?.submitted) {
+      const sortedSel = [...selected].sort((a, b) => a - b);
+      const sortedKey = [...currentQuestion.correct].sort((a, b) => a - b);
+      const isCorrect =
+        sortedSel.length === sortedKey.length && sortedSel.every((v, idx) => v === sortedKey[idx]);
+      setGraded({
+        questionId: currentQuestion.id,
+        selected: sortedSel,
+        correctIndexes: sortedKey,
+        isCorrect,
+        explanation: currentQuestion.explanation,
+        sourceHint: currentQuestion.sourceHint,
+      });
+      setTryAgainLocal(false);
+      window.setTimeout(() => nextBtnRef.current?.focus(), 0);
+      return;
+    }
     setSubmitting(true);
     setInlineError('');
     try {
@@ -263,7 +286,31 @@ export function QuizSessionPage() {
     } finally {
       setSubmitting(false);
     }
-  }, [currentQuestion, session, graded, selected, submitting]);
+  }, [currentQuestion, session, graded, selected, submitting, tryAgainLocal]);
+
+  const handlePrevious = useCallback(async () => {
+    if (!session || session.currentIndex <= 0) return;
+    const prevIdx = session.currentIndex - 1;
+    await saveQuizPosition(prevIdx);
+    const nextSess = { ...session, currentIndex: prevIdx };
+    setSession(nextSess);
+    syncQuestionState(nextSess, questions);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [session, questions, syncQuestionState]);
+
+  const handleSave = useCallback(async () => {
+    if (!session) return;
+    await saveQuizPosition(session.currentIndex);
+    setSaveNotice('Progress saved.');
+    window.setTimeout(() => setSaveNotice(''), 2500);
+  }, [session]);
+
+  const handleTryAgain = useCallback(() => {
+    setTryAgainLocal(true);
+    setGraded(null);
+    setSelected([]);
+    setInlineError('');
+  }, []);
 
   const handleSkip = useCallback(async () => {
     if (!currentQuestion || !session || submitting) return;
@@ -371,6 +418,7 @@ export function QuizSessionPage() {
 
   return (
     <Layout
+      hideNav
       onNavigate={handleLayoutNavigate}
       footerLinks={[
         { label: 'Home', to: '/' },
@@ -395,29 +443,44 @@ export function QuizSessionPage() {
         <>
           <div className="quiz-topbar-meta">
             <div>
-              <span className="kicker is-tight">Quiz</span>
-              <div className="meta-line">
-                <span>
-                  <strong>{currentQuestion.subject}</strong>
-                </span>
-                <span className="meta-sep" aria-hidden="true">
-                  ·
-                </span>
+              <nav className="quiz-breadcrumb" aria-label="Breadcrumb">
+                <span>Quiz</span>
+                <span aria-hidden="true">›</span>
+                <strong>{currentQuestion.subject}</strong>
+                <span aria-hidden="true">›</span>
                 <span>{currentQuestion.topic}</span>
-                <span className="meta-sep" aria-hidden="true">
-                  ·
-                </span>
+              </nav>
+              <div className="meta-line">
                 <span>{currentQuestion.difficulty}</span>
+                {saveNotice && (
+                  <span className="meta-mono" role="status">
+                    · {saveNotice}
+                  </span>
+                )}
               </div>
             </div>
             <div className="quiz-meta-actions">
               <span className="quiz-counter" aria-label={`Question ${session.currentIndex + 1} of ${questions.length}`}>
                 {String(session.currentIndex + 1).padStart(2, '0')} / {String(questions.length).padStart(2, '0')}
               </span>
-              <span className="meta-mono is-md tabular" aria-label="Elapsed time">
-                {formatDuration(elapsed)}
-              </span>
-              <button type="button" className="btn btn-sm" onClick={() => openExitDialog('/')}>
+              {showTimer && (
+                <span className="meta-mono is-md tabular" aria-label="Elapsed time">
+                  {formatDuration(elapsed)}
+                </span>
+              )}
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                aria-pressed={!showTimer}
+                onClick={() => setShowTimer((prev) => !prev)}
+              >
+                {showTimer ? 'Hide timer' : 'Show timer'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={() => openExitDialog('/')}
+              >
                 Exit quiz
               </button>
             </div>
@@ -453,13 +516,42 @@ export function QuizSessionPage() {
             >
               {!graded ? (
                 <>
-                  <div className="quiz-action-bar is-sticky-mobile">
-                    <button type="button" className="btn" disabled={submitting} onClick={handleSkip}>
-                      Skip
-                    </button>
+                  <div className="quiz-bottom-bar is-sticky-mobile">
+                    <div className="quiz-bottom-tools">
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={handleSave}>
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => {
+                          setReportOpen((prev) => !prev);
+                          setReportStatus('');
+                          window.setTimeout(() => reportInputRef.current?.focus(), 0);
+                        }}
+                      >
+                        Report
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        disabled={session.currentIndex === 0 || submitting}
+                        onClick={handlePrevious}
+                      >
+                        Previous
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        disabled={submitting}
+                        onClick={handleSkip}
+                      >
+                        Skip
+                      </button>
+                    </div>
                     <button
                       type="button"
-                      className="btn btn-primary"
+                      className="btn btn-primary btn-block"
                       disabled={selected.length === 0 || submitting}
                       onClick={handleSubmit}
                     >
@@ -509,7 +601,7 @@ export function QuizSessionPage() {
                     ) : (
                       <button
                         type="button"
-                        className="btn btn-sm"
+                        className="btn btn-ghost btn-sm"
                         onClick={() => {
                           setReportOpen((prev) => !prev);
                           setReportStatus('');
@@ -519,9 +611,19 @@ export function QuizSessionPage() {
                         {alreadyReported ? 'Update report' : 'Report question'}
                       </button>
                     )}
-                    <button ref={nextBtnRef} type="button" className="btn btn-primary" onClick={handleNext}>
-                      {isLast ? 'View results' : 'Next question'}
-                    </button>
+                    <div className="btn-row">
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={handleTryAgain}>
+                        Try again
+                      </button>
+                      <button
+                        ref={nextBtnRef}
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={handleNext}
+                      >
+                        {isLast ? 'View results' : 'Next question'}
+                      </button>
+                    </div>
                   </div>
 
                   {reportOpen && (
@@ -546,7 +648,11 @@ export function QuizSessionPage() {
                         >
                           Save report
                         </button>
-                        <button type="button" className="btn btn-sm" onClick={() => setReportOpen(false)}>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => setReportOpen(false)}
+                        >
                           Cancel
                         </button>
                       </div>
@@ -578,6 +684,43 @@ export function QuizSessionPage() {
                     <span>No negative marking</span>
                   </div>
                   <p className="source-hint">Source hint revealed after you submit.</p>
+                  {reportOpen && (
+                    <div className="report-box stack-sm">
+                      <label htmlFor="report-reason" className="field-label is-flush">
+                        Optional note on the issue
+                      </label>
+                      <textarea
+                        ref={reportInputRef}
+                        id="report-reason"
+                        className="report-textarea"
+                        placeholder="e.g., Ambiguous wording, wrong answer key, or typo in source hint"
+                        value={reportReason}
+                        onChange={(ev) => setReportReason(ev.target.value)}
+                      />
+                      <div className="btn-row">
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={savingReport}
+                          onClick={handleSaveReport}
+                        >
+                          Save report
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => setReportOpen(false)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {reportStatus && (
+                    <p className="inline-notice is-info mt-xs" role="status">
+                      {reportStatus}
+                    </p>
+                  )}
                 </aside>
               )}
             </div>
@@ -593,10 +736,20 @@ export function QuizSessionPage() {
         initialFocusId="exit-keep-btn"
         actions={
           <>
-            <button type="button" id="exit-keep-btn" className="btn" onClick={closeExitDialog}>
+            <button
+              type="button"
+              id="exit-keep-btn"
+              className="btn btn-ghost"
+              onClick={closeExitDialog}
+            >
               Keep going
             </button>
-            <button type="button" className="btn btn-primary" disabled={leavingQuiz} onClick={confirmLeaveQuiz}>
+            <button
+              type="button"
+              className="btn btn-danger"
+              disabled={leavingQuiz}
+              onClick={confirmLeaveQuiz}
+            >
               {leavingQuiz ? 'Saving…' : 'Leave quiz'}
             </button>
           </>

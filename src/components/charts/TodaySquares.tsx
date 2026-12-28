@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { PageTransitionLink as Link } from '../PageTransition';
 import type { TodayGoalData, TodaySquare } from '../../types';
 
 function formatSquareLabel(sq: TodaySquare): string {

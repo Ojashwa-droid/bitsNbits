@@ -1,8 +1,10 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { getLastResult, startQuiz } from '../api';
 import { getUrlStateOverride } from '../api/client';
 import { Layout } from '../components/Layout';
+import { Illustration } from '../components/Illustration';
+import { PageTransitionLink as Link, usePageNavigate } from '../components/PageTransition';
 import { RichText } from '../components/RichText';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
@@ -28,7 +30,7 @@ function ChoiceList({ indexes, options }: { indexes: number[]; options: string[]
 
 export function QuizResultsPage() {
   useDocumentTitle('Results — bitsNbits');
-  const navigate = useNavigate();
+  const navigate = usePageNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [result, setResult] = useState<QuizResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -211,14 +213,22 @@ export function QuizResultsPage() {
 
           <div className="btn-row btn-row-stack-mobile">
             {wrongIds.length > 0 && (
-              <button type="button" className="btn btn-primary" disabled={retrying} onClick={handleRetryWrong}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={retrying}
+                onClick={handleRetryWrong}
+              >
                 {retrying ? 'Preparing…' : `Retry wrong answers (${wrongIds.length})`}
               </button>
             )}
-            <Link className={`btn${wrongIds.length === 0 ? ' btn-primary' : ''}`} to="/quiz">
+            <Link
+              className={`btn ${wrongIds.length === 0 ? 'btn-primary' : 'btn-secondary'}`}
+              to="/quiz"
+            >
               New quiz
             </Link>
-            <Link className="btn" to="/progress">
+            <Link className="btn btn-secondary" to="/progress">
               View progress
             </Link>
           </div>
@@ -329,10 +339,13 @@ export function QuizResultsPage() {
         { label: 'Progress', to: '/progress' },
       ]}
     >
-      <div className="page-head">
+      <div className="page-head illustrated-head">
         <span className="kicker">Results</span>
         <h1 className="page-title">Quiz results</h1>
         <p className="page-subtitle">Review exact-match grading, outcomes, and explanations.</p>
+        {result && !loading && !error && (
+          <Illustration name="online-test" hideOnMobile maxWidthDesktop={180} className="illustration-heading" />
+        )}
       </div>
       {body}
     </Layout>

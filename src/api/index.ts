@@ -393,7 +393,7 @@ export async function getUploads(): Promise<UploadBatch[]> {
 }
 
 export async function uploadNotes(
-  payload: { fileName: string; fileSize: number; subject: string; noteType: string },
+  payload: { fileName: string; fileSize: number; subject: string; noteType: string; topic?: string; subtopic?: string },
   onStage?: (stage: UploadStage) => void,
 ): Promise<UploadBatch> {
   if (getUrlStateOverride() === 'error') {
@@ -414,7 +414,7 @@ export async function uploadNotes(
   }
 
   const questions = ensureSeeded();
-  const pool = UPLOAD_POOLS[payload.subject] || UPLOAD_POOLS.DBMS;
+  const pool = UPLOAD_POOLS[payload.subject] || [];
   const batchStamp = Date.now().toString(36).slice(-4);
   const sourceFile = payload.fileName || `${payload.subject}_notes.pdf`;
   const addCount = payload.noteType === 'rough' || payload.noteType === 'short' ? 2 : Math.min(3, pool.length);
@@ -434,14 +434,15 @@ export async function uploadNotes(
       options: tpl.options.slice(),
       correct: tpl.correct.slice(),
       explanation: tpl.explanation,
-      sourceHint: `${sourceFile} · ${payload.noteType} notes · p.${p * 2 + 1}`,
+      sourceHint: `Prototype sample from the built-in question bank · ${payload.noteType} note type · uploaded file contents were not read`,
     });
     addedCount++;
   }
 
-  const droppedCount = payload.noteType === 'rough' ? 3 : payload.noteType === 'handwritten' ? 2 : 1;
-  const dropReasons =
-    payload.noteType === 'rough'
+  const droppedCount = pool.length === 0 ? 0 : payload.noteType === 'rough' ? 3 : payload.noteType === 'handwritten' ? 2 : 1;
+  const dropReasons = pool.length === 0
+    ? []
+    : payload.noteType === 'rough'
       ? ['Unclear margin handwriting', 'Duplicate concept already in bank']
       : ['Overlapping distractor wording', 'Duplicate concept already in bank'];
 
@@ -453,6 +454,8 @@ export async function uploadNotes(
     fileSize: payload.fileSize || 0,
     subject: payload.subject,
     noteType: payload.noteType,
+    ...(payload.topic ? { topic: payload.topic } : {}),
+    ...(payload.subtopic ? { subtopic: payload.subtopic } : {}),
     addedCount,
     droppedCount,
     dropReasons,

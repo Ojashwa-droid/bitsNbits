@@ -1,22 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { getDashboardData } from '../api';
-import { getUrlStateOverride } from '../api/client';
-import { AccuracyBarList, type AccuracyBarItem } from '../components/charts/AccuracyBarList';
-import { AccuracyLineChart } from '../components/charts/AccuracyLineChart';
-import { ActivityGrid } from '../components/charts/ActivityGrid';
-import { TodaySquares } from '../components/charts/TodaySquares';
+import { useEffect } from 'react';
 import { Layout } from '../components/Layout';
-import { ErrorState, LoadingState } from '../components/StateViews';
+import { Illustration } from '../components/Illustration';
+import { PageTransitionLink as Link } from '../components/PageTransition';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import type { DashboardData } from '../types';
 
 export function HomePage() {
-  useDocumentTitle('bitsNbits — GATE CSE Practice Dashboard');
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  useDocumentTitle('bitsNbits — Turn Your Notes into Daily Recall');
 
   useEffect(() => {
     document.body.classList.add('home-page');
@@ -25,182 +14,107 @@ export function HomePage() {
     };
   }, []);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const next = await getDashboardData();
-      setData(next);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to read your practice history.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const stateParam = searchParams.get('state') || '';
-
   useEffect(() => {
-    load();
-  }, [load, stateParam]);
+    if (
+      !('IntersectionObserver' in window) ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) return;
 
-  const handleRetry = () => {
-    if (getUrlStateOverride() === 'error') {
-      const next = new URLSearchParams(searchParams);
-      next.delete('state');
-      setSearchParams(next, { replace: true });
-      return;
-    }
-    load();
-  };
-
-  let content = null;
-  if (loading) {
-    content = <LoadingState label="Loading practice dashboard…" rows={3} />;
-  } else if (error) {
-    content = <ErrorState title="Could not load dashboard" copy={error} onRetry={handleRetry} />;
-  } else if (!data || !data.hasHistory) {
-    content = (
-      <section className="dash-empty" aria-label="No practice history">
-        <p className="dash-empty-text">
-          No practice history yet. Upload your notes or start a quiz to see your daily goal, streak, and accuracy trend
-          on bitsNbits.
-        </p>
-        <div className="btn-row btn-row-stack-mobile">
-          <Link className="btn btn-primary" to="/quiz">
-            Start practising
-          </Link>
-          <Link className="btn" to="/upload">
-            Upload notes
-          </Link>
-        </div>
-      </section>
+    const sections = document.querySelectorAll<HTMLElement>(
+      '.home-main > .tgg-guide, .home-main .hm-journey-step, .home-main > .hm-pillars, .home-main > .hm-band',
     );
-  } else {
-    const subjectItems: AccuracyBarItem[] = data.subjectBars.map((sub) => ({
-      key: sub.code,
-      label: sub.shortName,
-      accuracy: sub.accuracy,
-      subText:
-        sub.questionCount === 0 ? (
-          <>
-            0 questions ·{' '}
-            <Link className="recall-empty-link" to={`/upload?subject=${encodeURIComponent(sub.code)}`}>
-              Upload
-            </Link>
-          </>
-        ) : (
-          `${sub.correct}/${sub.answered} correct · ${sub.questionCount} in bank`
-        ),
-    }));
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        (entry.target as HTMLElement).dataset.scrollReveal = 'visible';
+        observer.unobserve(entry.target);
+      });
+    }, { rootMargin: '0px 0px -32px 0px', threshold: 0.05 });
 
-    const weakestItems: AccuracyBarItem[] = data.weakestTopics.map((topic) => ({
-      key: `${topic.subject}::${topic.topic}`,
-      label: topic.topic,
-      accuracy: topic.accuracy,
-      subText: `${topic.subject} · ${topic.correct}/${topic.answered} correct`,
-      to: `/quiz?subject=${encodeURIComponent(topic.subject)}&topic=${encodeURIComponent(topic.topic)}`,
-    }));
+    sections.forEach((section) => {
+      if (section.getBoundingClientRect().top < window.innerHeight - 32) return;
+      section.dataset.scrollReveal = 'pending';
+      observer.observe(section);
+    });
 
-    content = (
-      <div className="dash-shell">
-        <TodaySquares
-          todayGoal={data.todayGoal}
-          currentStreak={data.summary.currentStreak}
-          accuracyThisWeek={data.summary.accuracyThisWeek}
-        />
-
-        <div className="dash-columns">
-          <div className="dash-col">
-            <ActivityGrid cells={data.activityGrid} months={data.activityMonths} />
-            <AccuracyLineChart series={data.accuracy30Days} />
-          </div>
-
-          <div className="dash-col dash-col-side">
-            <section className="dash-block" aria-label="Accuracy by subject">
-              <div className="dash-section-head">
-                <h2 className="dash-section-title">By subject</h2>
-                <Link className="recall-empty-link meta-mono is-sm" to="/progress?tab=recall">
-                  Recall map
-                </Link>
-              </div>
-              <AccuracyBarList items={subjectItems} />
-            </section>
-
-            <section className="dash-block dash-block-ruled" aria-label="Weakest three topics">
-              <div className="dash-section-head">
-                <h2 className="dash-section-title">Weakest topics</h2>
-                <Link className="recall-empty-link meta-mono is-sm" to="/progress">
-                  All topics
-                </Link>
-              </div>
-              {weakestItems.length > 0 ? (
-                <AccuracyBarList items={weakestItems} />
-              ) : (
-                <p className="copy-muted">Answer a few questions to rank your weakest topics.</p>
-              )}
-            </section>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const todayAnswered = data?.todayGoal.answered ?? 0;
-  const todayTarget = data?.todayGoal.target ?? 20;
-  const streakDays = data?.summary.currentStreak ?? 0;
+    return () => {
+      observer.disconnect();
+      sections.forEach((section) => delete section.dataset.scrollReveal);
+    };
+  }, []);
 
   return (
     <Layout
       homeMode
       footerLinks={[
+        { label: 'Dashboard', to: '/dashboard' },
         { label: 'Upload', to: '/upload' },
         { label: 'Quiz', to: '/quiz' },
         { label: 'Progress', to: '/progress' },
       ]}
     >
-      <section className="tgg-hero" aria-label="Welcome to bitsNbits">
-        <div className="tgg-hero-inner">
-          <div className="tgg-hero-badge">
-            <span className="tgg-badge-kicker">RECALL PRACTICE · ANY FIELD</span>
-            <span className="tgg-badge-stat">
-              {todayAnswered} / {todayTarget} TODAY · {streakDays}D STREAK
-            </span>
-          </div>
-
-          <h1 className="tgg-hero-title">
-            Everything you need for{' '}
-            <span className="tgg-hero-accent">your own notes,</span>{' '}
-            <span className="tgg-hero-word">ORGANIZED</span>
-          </h1>
-
-          <p className="tgg-hero-sub">
-            Turn handwritten scans, lecture slides, and PDFs into MCQ &amp; MSQ practice, daily recall squares,
-            and weak-topic drills—in one focused workspace.
+      <section className="hm-hero" aria-label="Welcome to bitsNbits">
+        <div className="hm-hero-copy">
+          <h1 className="hm-hero-title">Turn your notes into daily recall.</h1>
+          <p className="hm-hero-sub">
+            Your notes, transformed into practice questions. Track your accuracy as you improve.
           </p>
-
-          <div className="tgg-hero-actions">
-            <Link className="btn tgg-btn-light" to="/quiz">
-              Start practising →
+          <div className="hm-hero-actions">
+            <Link
+              className="btn btn-primary btn-hero"
+              to="/quiz"
+            >
+                <span className="hero-cta-shine" aria-hidden="true" />
+                <span className="hero-cta-content">
+                  Start practising
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M3 8h10M8 3l5 5-5 5" />
+              </svg>
+                </span>
             </Link>
-            <Link className="btn tgg-btn-ghost" to="/upload">
+            <Link className="btn btn-secondary btn-hero" to="/upload">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M8 10V2.5M5 5.5l3-3 3 3M2.5 9.5v3A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-3" />
+              </svg>
               Upload notes
             </Link>
           </div>
-
-          <a className="tgg-hero-jump" href="#today-dashboard">
-            OR CHECK YOUR DAILY PROGRESS ↓
-          </a>
         </div>
+
+        <Illustration name="exams" maxWidthDesktop={520} maxWidthMobile={280} className="illustration-home" />
       </section>
 
       <section className="tgg-guide" aria-label="How bitsNbits works">
         <div className="tgg-guide-copy">
+          <h2 className="hm-section-heading">How bitsNbits works</h2>
           <p className="tgg-guide-lead">
             bitsNbits is not a static question bank. It is where your own study notes become active recall.
           </p>
+        </div>
 
-          <ol className="tgg-steps">
+        <ol className="tgg-steps">
             <li className="tgg-step">
               <span className="tgg-step-num">1</span>
               <div>
@@ -231,68 +145,162 @@ export function HomePage() {
                 <strong>Drill your weak points.</strong> Spot low-accuracy topics and active mistakes, then clear them in one click.
               </div>
             </li>
-          </ol>
+        </ol>
 
-          <div className="tgg-guide-actions">
-            <Link className="btn btn-primary" to="/quiz">
-              Start practising →
-            </Link>
-            <Link className="btn" to="/progress">
-              View progress
-            </Link>
-          </div>
+
+      </section>
+
+      <section className="hm-journey" aria-label="Step-by-step study journey">
+        <div className="hm-journey-head">
+          <h2 className="hm-section-heading">Your study journey, step by step</h2>
+          <p className="hm-section-sub">
+            From raw class notes to cleared mistakes, every stage stays focused on one clear action.
+          </p>
         </div>
 
-        <div className="tgg-board" aria-label="Quick workspace jump">
-          <div className="tgg-board-grid">
-            <Link className="tgg-note is-violet" to="/upload">
-              <span className="tgg-note-num">01</span>
-              <span className="tgg-note-body">
-                <strong>Upload notes</strong>
-                <span>PDF, JPG, PNG · staged pipeline</span>
-              </span>
-              <span aria-hidden="true">→</span>
+        <article className="hm-journey-step">
+          <div className="hm-journey-copy">
+            <span className="hm-journey-kicker">Step 01 · Note Ingestion</span>
+            <h3 className="hm-journey-title">Upload PDFs, scans, or phone photos</h3>
+            <p className="hm-journey-text">
+              Pick a subject, optional topic, and note type. The staged extraction pipeline reads your pages and turns
+              key definitions, formulas, and edge cases into structured questions.
+            </p>
+            <Link className="btn btn-secondary" to="/upload">
+              Go to Upload
             </Link>
-            <Link className="tgg-note is-paper" to="/quiz">
-              <span className="tgg-note-num">02</span>
-              <span className="tgg-note-body">
-                <strong>Quiz setup</strong>
-                <span>Filter by subject, topic &amp; MCQ/MSQ</span>
-              </span>
-              <span aria-hidden="true">→</span>
-            </Link>
-            <Link className="tgg-note is-ink" to="/progress?tab=recall">
-              <span className="tgg-note-num">03</span>
-              <span className="tgg-note-body">
-                <strong>Recall map</strong>
-                <span>Tap any square to jump straight in</span>
-              </span>
-              <span aria-hidden="true">→</span>
-            </Link>
-            <Link className="tgg-note is-red" to="/progress?tab=mistakes">
-              <span className="tgg-note-num">04</span>
-              <span className="tgg-note-body">
-                <strong>Mistakes drill</strong>
-                <span>Clear wrong answers automatically</span>
-              </span>
-              <span aria-hidden="true">→</span>
-            </Link>
-            <a className="tgg-note is-paper" href="#today-dashboard">
-              <span className="tgg-note-num">05</span>
-              <span className="tgg-note-body">
-                <strong>Daily dashboard</strong>
-                <span>20 recall squares &amp; 30-day trend</span>
-              </span>
-              <span aria-hidden="true">↓</span>
-            </a>
           </div>
-          <div className="tgg-board-foot">TAP A CARD TO JUMP IN</div>
+          <div className="hm-journey-media">
+            <Illustration name="data-extraction-once" maxWidthDesktop={460} maxWidthMobile={320} />
+          </div>
+        </article>
+
+        <article className="hm-journey-step is-reversed">
+          <div className="hm-journey-copy">
+            <span className="hm-journey-kicker">Step 02 · Focused Setup</span>
+            <h3 className="hm-journey-title">Filter by subject, topic, and MCQ or MSQ</h3>
+            <p className="hm-journey-text">
+              Choose a quick 5-question warm-up or a full 20-question daily sprint. Options shuffle on every attempt so
+              you recall concepts rather than memorizing option letters.
+            </p>
+            <Link className="btn btn-secondary" to="/quiz">
+              Configure a quiz
+            </Link>
+          </div>
+          <div className="hm-journey-media">
+            <Illustration name="choose-animate" maxWidthDesktop={460} maxWidthMobile={300} />
+          </div>
+        </article>
+
+        <article className="hm-journey-step">
+          <div className="hm-journey-copy">
+            <span className="hm-journey-kicker">Step 03 · Instant Feedback</span>
+            <h3 className="hm-journey-title">Exact-match MSQ grading with source references</h3>
+            <p className="hm-journey-text">
+              Check your answer immediately with zero negative marking, read the explanation, and jump straight back to
+              the exact page in your uploaded notes.
+            </p>
+          </div>
+          <div className="hm-journey-media">
+            <Illustration name="online-test" maxWidthDesktop={460} maxWidthMobile={300} />
+          </div>
+        </article>
+
+        <article className="hm-journey-step is-reversed">
+          <div className="hm-journey-copy">
+            <span className="hm-journey-kicker">Step 04 · Daily Habit</span>
+            <h3 className="hm-journey-title">Fill 20 recall squares and protect your streak</h3>
+            <p className="hm-journey-text">
+              Every answered question fills a square in your daily grid. Track your 30-day accuracy trend and daily
+              activity heatmap on your dedicated Dashboard.
+            </p>
+            <Link className="btn btn-secondary" to="/dashboard">
+              Open dashboard
+            </Link>
+          </div>
+          <div className="hm-journey-media">
+            <Illustration name="turn-back-time" maxWidthDesktop={460} maxWidthMobile={300} className="hm-journey-illus-sm" />
+          </div>
+        </article>
+
+        <article className="hm-journey-step">
+          <div className="hm-journey-copy">
+            <span className="hm-journey-kicker">Step 05 · Targeted Review</span>
+            <h3 className="hm-journey-title">Inspect weak topics and clear active mistakes</h3>
+            <p className="hm-journey-text">
+              Wrong answers stay queued in your Mistakes drill until you solve them correctly, while Progress highlights
+              the exact topics that need another pass.
+            </p>
+            <Link className="btn btn-secondary" to="/progress?tab=mistakes">
+              Review Progress
+            </Link>
+          </div>
+          <div className="hm-journey-media">
+            <Illustration name="peek-inside" maxWidthDesktop={460} maxWidthMobile={320} className="hm-journey-illus-sm" />
+          </div>
+        </article>
+      </section>
+
+      <section className="hm-pillars" aria-label="Core study workflow">
+        <div className="hm-pillars-head">
+          <h2 className="hm-section-heading">Built for real study sessions</h2>
+          <p className="hm-section-sub">
+            Designed for phones and laptops so you can revise between classes or sit focused topic drills.
+          </p>
+        </div>
+        <div className="hm-pillars-grid">
+          <article className="hm-pillar-card">
+            <div className="hm-pillar-illus">
+              <Illustration name="text-files" maxWidthDesktop={320} maxWidthMobile={240} />
+            </div>
+            <h3 className="hm-pillar-title">Your notes, any format</h3>
+            <p className="hm-pillar-copy">
+              Drop handwritten scans, professor slides, or short formula sheets. Track every batch from reading to
+              verified questions.
+            </p>
+          </article>
+          <article className="hm-pillar-card">
+            <div className="hm-pillar-illus">
+              <Illustration name="online-test-bro" maxWidthDesktop={320} maxWidthMobile={240} />
+            </div>
+            <h3 className="hm-pillar-title">Responsive on every screen</h3>
+            <p className="hm-pillar-copy">
+              Keyboard shortcuts (1–4 and Enter) on desktop, compact top navigation and 44px tap targets on phones,
+              with zero horizontal scrolling.
+            </p>
+          </article>
+          <article className="hm-pillar-card">
+            <div className="hm-pillar-illus">
+              <Illustration name="confident-presenter" maxWidthDesktop={320} maxWidthMobile={240} />
+            </div>
+            <h3 className="hm-pillar-title">Mistakes clear as you learn</h3>
+            <p className="hm-pillar-copy">
+              Every wrong answer stays in your mistakes queue until you solve it right, while weak topics surface first
+              in Progress.
+            </p>
+          </article>
         </div>
       </section>
 
-      <div id="today-dashboard" className="tgg-dash-anchor">
-        {content}
-      </div>
+      <section className="hm-band" aria-label="Start your recall streak">
+        <div className="hm-band-inner">
+          <div className="hm-band-copy-col">
+            <h2 className="hm-band-title">Built for any field, starting with GATE CSE.</h2>
+            <p className="hm-band-copy">
+              Whether you are revising DBMS, OS, Algorithms, DSAI, or Physics, your own notes stay the source of truth.
+            </p>
+            <div className="hm-band-actions">
+              <Link className="btn btn-primary" to="/dashboard">
+                Open dashboard
+              </Link>
+              <Link className="btn btn-secondary" to="/upload">
+                Upload your first notes
+              </Link>
+            </div>
+          </div>
+          <Illustration name="exams-rafiki" maxWidthDesktop={360} maxWidthMobile={260} className="hm-band-illus" />
+        </div>
+      </section>
     </Layout>
   );
 }
