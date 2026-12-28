@@ -12,6 +12,7 @@ The shared Codex and Antigravity skills are in `.agents/skills/`. Use only the s
 - Routing and data — `react-router-v7`, `tanstack-query`, `zustand-state`, `react-hook-form-zod`
 - Quality — `react-testing-library`, `web-design-guidelines`
 - Additional design options — `design-taste-frontend`, `hallmark`, `impeccable`
+- Dashboard design — `dashboard-design` for question-first analytics, KPI hierarchy, filters, data states and responsive dashboard density
 - Reference recreation — `clone-website`
 
 Use the additional design skills when relevant to the requested direction. The brief's palette, typography, scope and approval checkpoints take precedence. Use `clone-website` only for an explicitly requested reference the user owns or has permission to recreate. Do not clone a site as part of the current redesign by default.

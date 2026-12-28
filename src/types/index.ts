@@ -1,7 +1,7 @@
 export type QuestionType = 'MCQ' | 'MSQ';
 export type QuestionFilterType = 'MIXED' | QuestionType;
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
-export type StateOverride = '' | 'loading' | 'empty' | 'error';
+export type StateOverride = '' | 'loading' | 'empty' | 'error' | 'dashboard-no-answers';
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type EffectiveTheme = 'light' | 'dark';
 
@@ -281,6 +281,8 @@ export interface ActivityMonth {
   colIndex: number;
   label: string;
   inLast3Months: boolean;
+  dateKey?: string;
+  weekCount?: number;
 }
 
 export interface AccuracyDayPoint {
@@ -290,6 +292,14 @@ export interface AccuracyDayPoint {
   count: number;
   correct: number;
   accuracy: number | null;
+}
+
+export interface DailyOutcomePoint {
+  dateKey: string;
+  label: string;
+  shortLabel: string;
+  correct: number;
+  wrong: number;
 }
 
 export interface SubjectBarItem {
@@ -322,6 +332,31 @@ export interface DashboardData {
     wrong: number;
     accuracy: number;
   }>;
+  personal: {
+    hasHistory: boolean;
+    sampleHistoryExcluded: boolean;
+    todayGoal: TodayGoalData;
+    currentStreak: number;
+    accuracyThisWeek: number | null;
+    activityGrid: ActivityCell[];
+    activityMonths: ActivityMonth[];
+    dailyOutcomes30Days: DailyOutcomePoint[];
+    dailyOutcomesBySubject: Record<string, DailyOutcomePoint[]>;
+    monthlyOutcomes12Months: DailyOutcomePoint[];
+    monthlyOutcomesBySubject: Record<string, DailyOutcomePoint[]>;
+    questionBankCount: number;
+    subjectBars: SubjectBarItem[];
+    weakestTopics: Array<{
+      subject: string;
+      topic: string;
+      answered: number;
+      correct: number;
+      wrong: number;
+      accuracy: number;
+    }>;
+    mistakes: MistakeEntry[];
+    unseenQuestionCount: number;
+  };
 }
 
 export interface AuthUser {

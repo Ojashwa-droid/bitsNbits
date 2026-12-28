@@ -32,7 +32,7 @@ function GoogleMark() {
 }
 
 export function LoginPage() {
-  useDocumentTitle('Sign in — bitsNbits');
+  useDocumentTitle('Sign in | bitsNbits');
   const { status, user, signInWithGoogle, resetNotInvited } = useAuth();
   const navigate = usePageNavigate();
   const location = useLocation();

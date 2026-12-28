@@ -21,7 +21,7 @@ export function AccuracyBarList({ items }: { items: AccuracyBarItem[] }) {
     <div className="dash-bar-list">
       {items.map((item) => {
         const hasData = item.accuracy !== null;
-        const pctText = hasData ? `${item.accuracy}%` : '—';
+        const pctText = hasData ? `${item.accuracy}%` : 'N/A';
         const style = {
           '--progress': hasData ? ((item.accuracy ?? 0) / 100).toFixed(3) : '0',
         } as CSSProperties;

@@ -29,7 +29,7 @@ function ChoiceList({ indexes, options }: { indexes: number[]; options: string[]
 }
 
 export function QuizResultsPage() {
-  useDocumentTitle('Results — bitsNbits');
+  useDocumentTitle('Results | bitsNbits');
   const navigate = usePageNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [result, setResult] = useState<QuizResult | null>(null);
@@ -194,7 +194,7 @@ export function QuizResultsPage() {
                   : it.skipped
                     ? 'is-skipped'
                     : 'is-wrong';
-              const sym = it.correct ? '✓' : it.untried ? '·' : it.skipped ? '—' : '×';
+              const sym = it.correct ? '✓' : it.untried ? '·' : it.skipped ? '↷' : '×';
               const statusLabel = it.correct ? 'Correct' : it.untried ? 'Not tried' : it.skipped ? 'Skipped' : 'Wrong';
               return (
                 <a
@@ -281,7 +281,7 @@ export function QuizResultsPage() {
                   : it.untried
                     ? 'Not tried ·'
                     : it.skipped
-                      ? 'Skipped —'
+                      ? 'Skipped'
                       : 'Wrong ×';
 
                 return (

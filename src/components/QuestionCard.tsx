@@ -31,7 +31,7 @@ export function QuestionCard({
   return (
     <section className="question-panel" aria-label="Question">
       <div className={`quiz-type-banner${isMSQ ? ' is-msq' : ''}`}>
-        <span className="quiz-type-label">{isMSQ ? 'MSQ — Multi select' : 'MCQ — Single select'}</span>
+        <span className="quiz-type-label">{isMSQ ? 'MSQ: Multi select' : 'MCQ: Single select'}</span>
         <span className="quiz-type-rule">{isMSQ ? 'Select all that apply (exact match)' : 'Select one answer'}</span>
       </div>
       <h1 className="quiz-stem">

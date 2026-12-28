@@ -5,6 +5,7 @@ import type {
   ActivityMonth,
   Attempt,
   DashboardData,
+  DailyOutcomePoint,
   EmptySubjectInfo,
   GradedResult,
   MistakeEntry,
@@ -20,6 +21,7 @@ import type {
   SubjectBarItem,
   SubjectsResponse,
   TopicProgressRow,
+  TodaySquare,
   UnfinishedQuizSummary,
   UploadBatch,
   UploadStage,
@@ -257,6 +259,265 @@ function buildUnfinishedQuizSummary(session: QuizSession | null): UnfinishedQuiz
   };
 }
 
+function getPersonalAttempts(attempts: Attempt[]): { attempts: Attempt[]; sampleHistoryExcluded: boolean } {
+  let seedMarker: string | null = null;
+  try {
+    seedMarker = window.localStorage.getItem(STORAGE_KEYS.historySeeded);
+  } catch {
+    seedMarker = null;
+  }
+
+  if (seedMarker !== 'seeded_v2') {
+    return { attempts, sampleHistoryExcluded: false };
+  }
+
+  const seededCount = SEED_ATTEMPT_PLAN.reduce((count, [, indexes]) => count + indexes.length, 0);
+  return {
+    attempts: attempts.slice(Math.min(seededCount, attempts.length)),
+    sampleHistoryExcluded: true,
+  };
+}
+
+function buildPersonalDashboardData(questions: Question[], allAttempts: Attempt[]): DashboardData['personal'] {
+  const split = getPersonalAttempts(allAttempts);
+  const graded = split.attempts.filter((attempt) => !attempt.skipped);
+  const byDay = new Map<string, { count: number; correct: number; wrong: number }>();
+  for (const attempt of graded) {
+    const key = toLocalDateKey(attempt.timestamp);
+    const bucket = byDay.get(key) ?? { count: 0, correct: 0, wrong: 0 };
+    bucket.count++;
+    if (attempt.correct) bucket.correct++;
+    else bucket.wrong++;
+    byDay.set(key, bucket);
+  }
+
+  const today = startOfLocalDay(new Date());
+  const todayKey = toLocalDateKey(today);
+  const todayAttempts = graded
+    .filter((attempt) => toLocalDateKey(attempt.timestamp) === todayKey)
+    .sort((a, b) => a.timestamp - b.timestamp);
+  const todayVisible = todayAttempts.slice(-DAILY_GOAL);
+  const todayCorrect = todayAttempts.filter((attempt) => attempt.correct).length;
+  const todayWrong = todayAttempts.length - todayCorrect;
+  const todaySquares: TodaySquare[] = Array.from({ length: DAILY_GOAL }, (_, index) => {
+    const attempt = todayVisible[index];
+    return attempt
+      ? {
+          index: index + 1,
+          status: attempt.correct ? 'correct' : 'wrong',
+          subject: attempt.subject,
+          topic: attempt.topic,
+        }
+      : { index: index + 1, status: 'remaining', subject: null, topic: null };
+  });
+
+  let currentStreak = 0;
+  const cursorOffset = byDay.has(todayKey) ? 0 : 1;
+  for (let offset = cursorOffset; offset < 365; offset++) {
+    const bucket = byDay.get(toLocalDateKey(addDays(today, -offset)));
+    if (!bucket || bucket.count === 0) break;
+    currentStreak++;
+  }
+
+  const firstByQuestion = new Map<string, Attempt>();
+  for (const attempt of graded) {
+    const previous = firstByQuestion.get(attempt.questionId);
+    if (!previous || attempt.timestamp < previous.timestamp) firstByQuestion.set(attempt.questionId, attempt);
+  }
+  const firstAttempts = Array.from(firstByQuestion.values());
+  const firstByDay = new Map<string, { correct: number; wrong: number }>();
+  for (const attempt of firstAttempts) {
+    const key = toLocalDateKey(attempt.timestamp);
+    const bucket = firstByDay.get(key) ?? { correct: 0, wrong: 0 };
+    if (attempt.correct) bucket.correct++;
+    else bucket.wrong++;
+    firstByDay.set(key, bucket);
+  }
+
+  let weekAnswered = 0;
+  let weekCorrect = 0;
+  for (let offset = 0; offset < 7; offset++) {
+    const bucket = firstByDay.get(toLocalDateKey(addDays(today, -offset)));
+    if (bucket) {
+      weekAnswered += bucket.correct + bucket.wrong;
+      weekCorrect += bucket.correct;
+    }
+  }
+
+  const monthStart = new Date(today.getFullYear(), today.getMonth() - 11, 1);
+  const gridStart = addDays(monthStart, -monthStart.getDay());
+  const activityGrid: ActivityCell[] = [];
+  const activityMonths: ActivityMonth[] = [];
+  for (let offset = 0; offset < 12; offset++) {
+    const monthDate = new Date(monthStart.getFullYear(), monthStart.getMonth() + offset, 1);
+    const nextMonthDate = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 1);
+    const daysInMonth = Math.round((Date.UTC(nextMonthDate.getFullYear(), nextMonthDate.getMonth(), 1) - Date.UTC(monthDate.getFullYear(), monthDate.getMonth(), 1)) / 86_400_000);
+    const firstGridColumn = Math.floor((Date.UTC(monthDate.getFullYear(), monthDate.getMonth(), 1) - Date.UTC(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate())) / 86_400_000 / 7);
+    const lastDate = monthDate.getFullYear() === today.getFullYear() && monthDate.getMonth() === today.getMonth()
+      ? today.getDate()
+      : daysInMonth;
+    const weekCount = Math.ceil((monthDate.getDay() + daysInMonth) / 7);
+    activityMonths.push({
+      colIndex: firstGridColumn,
+      label: MONTH_NAMES[monthDate.getMonth()],
+      dateKey: toLocalDateKey(monthDate),
+      weekCount,
+      inLast3Months: offset >= 9,
+    });
+    for (let dayOfMonth = 1; dayOfMonth <= lastDate; dayOfMonth++) {
+      const day = new Date(monthDate.getFullYear(), monthDate.getMonth(), dayOfMonth);
+      const dateKey = toLocalDateKey(day);
+      const bucket = byDay.get(dateKey);
+      const count = bucket?.count ?? 0;
+      const level: ActivityCell['level'] = count >= 7 ? 4 : count >= 5 ? 3 : count >= 3 ? 2 : count > 0 ? 1 : 0;
+      activityGrid.push({
+        dateKey,
+        label: formatDateLabel(day),
+        col: Math.floor((monthDate.getDay() + dayOfMonth - 1) / 7),
+        row: day.getDay(),
+        count,
+        correct: bucket?.correct ?? 0,
+        accuracy: count > 0 ? Math.round(((bucket?.correct ?? 0) / count) * 100) : null,
+        level,
+        isFuture: false,
+        inLast3Months: offset >= 9,
+      });
+    }
+  }
+
+  const dailyOutcomes30Days: DailyOutcomePoint[] = [];
+  const dailyOutcomesBySubject: Record<string, DailyOutcomePoint[]> = {};
+  for (let offset = 29; offset >= 0; offset--) {
+    const day = addDays(today, -offset);
+    const bucket = firstByDay.get(toLocalDateKey(day));
+    dailyOutcomes30Days.push({
+      dateKey: toLocalDateKey(day),
+      label: formatDateLabel(day),
+      shortLabel: formatShortDateLabel(day),
+      correct: bucket?.correct ?? 0,
+      wrong: bucket?.wrong ?? 0,
+    });
+  }
+
+  for (const subject of SUBJECT_CATALOG) {
+    const subjectByDay = new Map<string, { correct: number; wrong: number }>();
+    for (const attempt of firstAttempts) {
+      if (attempt.subject !== subject.code) continue;
+      const key = toLocalDateKey(attempt.timestamp);
+      const bucket = subjectByDay.get(key) ?? { correct: 0, wrong: 0 };
+      if (attempt.correct) bucket.correct++;
+      else bucket.wrong++;
+      subjectByDay.set(key, bucket);
+    }
+    dailyOutcomesBySubject[subject.code] = dailyOutcomes30Days.map((day) => {
+      const bucket = subjectByDay.get(day.dateKey);
+      return {
+        ...day,
+        correct: bucket?.correct ?? 0,
+        wrong: bucket?.wrong ?? 0,
+      };
+    });
+  }
+
+  const monthlyOutcomes12Months: DailyOutcomePoint[] = [];
+  const monthlyOutcomesBySubject: Record<string, DailyOutcomePoint[]> = {};
+  const monthKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  for (let offset = 11; offset >= 0; offset--) {
+    const month = new Date(today.getFullYear(), today.getMonth() - offset, 1);
+    const monthAttempts = firstAttempts.filter((attempt) => toLocalDateKey(attempt.timestamp).slice(0, 7) === monthKey(month));
+    const correct = monthAttempts.filter((attempt) => attempt.correct).length;
+    const wrong = monthAttempts.length - correct;
+    const label = `${MONTH_NAMES[month.getMonth()]} ${month.getFullYear()}`;
+    monthlyOutcomes12Months.push({
+      dateKey: monthKey(month),
+      label,
+      shortLabel: MONTH_NAMES[month.getMonth()],
+      correct,
+      wrong,
+    });
+  }
+  for (const subject of SUBJECT_CATALOG) {
+    monthlyOutcomesBySubject[subject.code] = monthlyOutcomes12Months.map((month) => {
+      const monthAttempts = firstAttempts.filter((attempt) =>
+        attempt.subject === subject.code && toLocalDateKey(attempt.timestamp).slice(0, 7) === month.dateKey,
+      );
+      const correct = monthAttempts.filter((attempt) => attempt.correct).length;
+      return { ...month, correct, wrong: monthAttempts.length - correct };
+    });
+  }
+
+  const subjectBars: SubjectBarItem[] = SUBJECT_CATALOG.map((subject) => {
+    const subjectQuestions = questions.filter((question) => question.subject === subject.code);
+    const subjectAttempts = firstAttempts.filter((attempt) => attempt.subject === subject.code);
+    const correct = subjectAttempts.filter((attempt) => attempt.correct).length;
+    return {
+      code: subject.code,
+      name: subject.name,
+      shortName: subject.shortName,
+      questionCount: subjectQuestions.length,
+      answered: subjectAttempts.length,
+      correct,
+      accuracy: subjectAttempts.length > 0 ? Math.round((correct / subjectAttempts.length) * 100) : null,
+    };
+  });
+
+  const topicMap = new Map<string, { subject: string; topic: string; answered: number; correct: number; wrong: number }>();
+  for (const attempt of firstAttempts) {
+    const key = `${attempt.subject}::${attempt.topic}`;
+    const entry = topicMap.get(key) ?? { subject: attempt.subject, topic: attempt.topic, answered: 0, correct: 0, wrong: 0 };
+    entry.answered++;
+    if (attempt.correct) entry.correct++;
+    else entry.wrong++;
+    topicMap.set(key, entry);
+  }
+  const weakestTopics = Array.from(topicMap.values())
+    .filter((topic) => topic.answered >= 5)
+    .map((topic) => ({ ...topic, accuracy: Math.round((topic.correct / topic.answered) * 100) }))
+    .sort((a, b) => a.accuracy - b.accuracy || b.wrong - a.wrong || b.answered - a.answered)
+    .slice(0, 3);
+
+  const questionById = new Map(questions.map((question) => [question.id, question]));
+  const latestByQuestion = new Map<string, Attempt>();
+  for (const attempt of graded) {
+    const previous = latestByQuestion.get(attempt.questionId);
+    if (!previous || attempt.timestamp >= previous.timestamp) latestByQuestion.set(attempt.questionId, attempt);
+  }
+  const mistakes: MistakeEntry[] = Array.from(latestByQuestion.values())
+    .filter((attempt) => !attempt.correct && questionById.has(attempt.questionId))
+    .map((attempt) => ({
+      question: clone(questionById.get(attempt.questionId)!),
+      selected: attempt.selected.slice(),
+      timestamp: attempt.timestamp,
+    }))
+    .sort((a, b) => b.timestamp - a.timestamp);
+
+  const attemptedQuestionIds = new Set(graded.map((attempt) => attempt.questionId));
+  return {
+    hasHistory: graded.length > 0,
+    sampleHistoryExcluded: split.sampleHistoryExcluded,
+    todayGoal: {
+      target: DAILY_GOAL,
+      answered: todayAttempts.length,
+      correct: todayCorrect,
+      wrong: todayWrong,
+      squares: todaySquares,
+    },
+    currentStreak,
+    accuracyThisWeek: weekAnswered > 0 ? Math.round((weekCorrect / weekAnswered) * 100) : null,
+    activityGrid,
+    activityMonths,
+    dailyOutcomes30Days,
+    dailyOutcomesBySubject,
+    monthlyOutcomes12Months,
+    monthlyOutcomesBySubject,
+    questionBankCount: questions.length,
+    subjectBars,
+    weakestTopics,
+    mistakes,
+    unseenQuestionCount: questions.filter((question) => !attemptedQuestionIds.has(question.id)).length,
+  };
+}
+
 function buildRecallDataInternal(
   questions: Question[],
   attempts: Attempt[],
@@ -382,6 +643,35 @@ export async function getQuestions(filters?: {
       return true;
     }),
   );
+}
+
+/** Read-only list of questions with no non-skipped personal attempt. */
+export async function getUnseenQuestionIds(filters?: {
+  subject?: string;
+  topic?: string;
+  type?: QuestionFilterType;
+}): Promise<string[]> {
+  await maybeInjectErrorOrDelay(80);
+  if (getUrlStateOverride() === 'empty') return [];
+
+  const storedQuestions = readStorage<Question[] | null>(STORAGE_KEYS.questions, null);
+  const questions = Array.isArray(storedQuestions) ? storedQuestions : SEED_QUESTIONS;
+  const storedAttempts = readStorage<Attempt[]>(STORAGE_KEYS.attempts, []);
+  const personalAttempts = getUrlStateOverride() === 'dashboard-no-answers'
+    ? []
+    : getPersonalAttempts(storedAttempts).attempts;
+  const attempted = new Set(personalAttempts.filter((attempt) => !attempt.skipped).map((attempt) => attempt.questionId));
+  const f = filters || {};
+
+  return shuffle(questions
+    .filter((question) => {
+      if (attempted.has(question.id)) return false;
+      if (f.subject && f.subject !== 'ALL' && question.subject !== f.subject) return false;
+      if (f.topic && f.topic !== 'ALL' && question.topic !== f.topic) return false;
+      if (f.type && f.type !== 'MIXED' && question.type !== f.type) return false;
+      return true;
+    })
+    .map((question) => question.id));
 }
 
 export async function getUploads(): Promise<UploadBatch[]> {
@@ -525,7 +815,7 @@ export async function startQuiz(config: {
 
 export async function getUnfinishedQuiz(): Promise<UnfinishedQuizSummary | null> {
   await delay(40);
-  if (getUrlStateOverride() === 'empty') return null;
+  if (getUrlStateOverride() === 'empty' || getUrlStateOverride() === 'dashboard-no-answers') return null;
   const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
   return buildUnfinishedQuizSummary(session);
 }
@@ -753,6 +1043,7 @@ export async function getReports(): Promise<QuestionReport[]> {
 
 export async function getDashboardData(): Promise<DashboardData> {
   await maybeInjectErrorOrDelay(100);
+  const emptyPersonal = buildPersonalDashboardData([], []);
   const emptyDashboard: DashboardData = {
     hasHistory: false,
     todayGoal: { target: DAILY_GOAL, answered: 0, correct: 0, wrong: 0, squares: [] },
@@ -762,9 +1053,18 @@ export async function getDashboardData(): Promise<DashboardData> {
     accuracy30Days: [],
     subjectBars: [],
     weakestTopics: [],
+    personal: emptyPersonal,
   };
   if (getUrlStateOverride() === 'empty') {
     return emptyDashboard;
+  }
+
+  if (getUrlStateOverride() === 'dashboard-no-answers') {
+    const storedQuestions = readStorage<Question[] | null>(STORAGE_KEYS.questions, null);
+    return {
+      ...emptyDashboard,
+      personal: buildPersonalDashboardData(Array.isArray(storedQuestions) ? storedQuestions : [], []),
+    };
   }
 
   const questions = ensureSeeded();
@@ -772,7 +1072,10 @@ export async function getDashboardData(): Promise<DashboardData> {
   const graded = attempts.filter((a) => !a.skipped);
 
   if (graded.length === 0) {
-    return emptyDashboard;
+    return {
+      ...emptyDashboard,
+      personal: buildPersonalDashboardData(questions, attempts),
+    };
   }
 
   const byDay = new Map<string, { count: number; correct: number }>();
@@ -955,6 +1258,7 @@ export async function getDashboardData(): Promise<DashboardData> {
     accuracy30Days,
     subjectBars,
     weakestTopics,
+    personal: buildPersonalDashboardData(questions, attempts),
   };
 }
 

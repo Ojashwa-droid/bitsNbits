@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { finishQuiz, getQuestions, getSubjects, getUnfinishedQuiz, startQuiz } from '../api';
+import { finishQuiz, getQuestions, getSubjects, getUnfinishedQuiz, getUnseenQuestionIds, startQuiz } from '../api';
 import { getUrlStateOverride } from '../api/client';
 import { Layout } from '../components/Layout';
 import { Illustration } from '../components/Illustration';
@@ -11,7 +11,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { Question, QuestionFilterType, SubjectStats, UnfinishedQuizSummary } from '../types';
 
 export function QuizSetupPage() {
-  useDocumentTitle('Quiz Setup — bitsNbits');
+  useDocumentTitle('Quiz Setup | bitsNbits');
   const navigate = usePageNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -19,6 +19,7 @@ export function QuizSetupPage() {
   const [error, setError] = useState<string | null>(null);
   const [subjects, setSubjects] = useState<SubjectStats[]>([]);
   const [allQuestions, setAllQuestions] = useState<Question[]>([]);
+  const [unseenQuestionIds, setUnseenQuestionIds] = useState<string[]>([]);
   const [unfinishedQuiz, setUnfinishedQuiz] = useState<UnfinishedQuizSummary | null>(null);
   const [isEndingQuiz, setIsEndingQuiz] = useState(false);
 
@@ -36,19 +37,22 @@ export function QuizSetupPage() {
 
   const stateParam = searchParams.get('state') || '';
   const weakMode = searchParams.get('mode') === 'weak';
+  const unseenOnly = searchParams.get('unseen') === '1';
   const paramTopic = searchParams.get('topic');
 
   const init = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [subjectData, questions, unfinished] = await Promise.all([
+      const [subjectData, questions, unfinished, unseenIds] = await Promise.all([
         getSubjects(),
         getQuestions({}),
         getUnfinishedQuiz(),
+        unseenOnly ? getUnseenQuestionIds() : Promise.resolve<string[] | null>(null),
       ]);
       setSubjects(subjectData.subjects);
       setAllQuestions(questions);
+      setUnseenQuestionIds(unseenIds ?? []);
       setUnfinishedQuiz(unfinished);
       setIsEndingQuiz(false);
 
@@ -78,12 +82,12 @@ export function QuizSetupPage() {
     } finally {
       setLoading(false);
     }
-  }, [weakMode, paramTopic, searchParams]);
+  }, [weakMode, unseenOnly, paramTopic, searchParams]);
 
   useEffect(() => {
     init();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stateParam]);
+  }, [stateParam, unseenOnly]);
 
   const handleRetry = () => {
     if (getUrlStateOverride() === 'error') {
@@ -109,14 +113,17 @@ export function QuizSetupPage() {
   const activeTopic = topic !== 'ALL' && !topics.some((t) => t.topic === topic) ? 'ALL' : topic;
 
   const matchingQuestions = useMemo(
-    () =>
-      allQuestions.filter((q) => {
+    () => {
+      const unseenOrder = new Map(unseenQuestionIds.map((id, index) => [id, index]));
+      return allQuestions.filter((q) => {
         if (subject !== 'ALL' && q.subject !== subject) return false;
         if (activeTopic !== 'ALL' && q.topic !== activeTopic) return false;
         if (type !== 'MIXED' && q.type !== type) return false;
+        if (unseenOnly && !unseenOrder.has(q.id)) return false;
         return true;
-      }),
-    [allQuestions, subject, activeTopic, type],
+      }).sort((a, b) => (unseenOrder.get(a.id) ?? 0) - (unseenOrder.get(b.id) ?? 0));
+    },
+    [allQuestions, subject, activeTopic, type, unseenOnly, unseenQuestionIds],
   );
 
   const poolCount = matchingQuestions.length;
@@ -141,6 +148,7 @@ export function QuizSetupPage() {
     setStarting(true);
     try {
       await startQuiz({
+        ...(unseenOnly ? { questionIds: matchingQuestions.slice(0, effectiveCount).map((question) => question.id) } : {}),
         subject,
         topic: activeTopic,
         type,
@@ -182,6 +190,20 @@ export function QuizSetupPage() {
     if (unfinishedQuiz.skippedCount > 0) savedParts.push(`${unfinishedQuiz.skippedCount} skipped`);
     if (savedParts.length === 0) savedParts.push('No answers submitted yet');
   }
+
+  const handleUnseenChange = (checked: boolean) => {
+    const next = new URLSearchParams(searchParams);
+    if (checked) {
+      next.set('unseen', '1');
+      next.set('subject', subject);
+      next.set('topic', activeTopic);
+      next.set('type', type);
+      next.set('count', String(count));
+    } else {
+      next.delete('unseen');
+    }
+    setSearchParams(next, { replace: true });
+  };
 
   return (
     <Layout
@@ -249,6 +271,16 @@ export function QuizSetupPage() {
           <div className="split-grid reveal">
             <section className="stack-lg quiz-setup-options" aria-label="Quiz options">
               {weakHint && <div className="inline-notice is-info">{weakHint}</div>}
+
+              <label className="quiz-unseen-toggle">
+                <input
+                  type="checkbox"
+                  checked={unseenOnly}
+                  onChange={(event) => handleUnseenChange(event.target.checked)}
+                />
+                <span>Only include never-attempted questions</span>
+                <span className="meta-mono">{matchingQuestions.length} available</span>
+              </label>
 
               <div className="field-group">
                 <span className="field-label" id="setup-subj-label">
@@ -326,7 +358,10 @@ export function QuizSetupPage() {
               {poolCount === 0 && (
                 <div className="inline-notice is-error stack-sm">
                   <p>
-                    <strong>No matching questions.</strong> {subject} currently has 0 questions for this filter.
+                    <strong>{unseenOnly ? 'No unseen questions match these filters.' : 'No matching questions.'}</strong>{' '}
+                    {unseenOnly
+                      ? 'Change the subject, topic or type, or turn off the unseen-only option.'
+                      : `${subject} currently has 0 questions for this filter.`}
                   </p>
                   <div className="btn-row">
                     <Link
