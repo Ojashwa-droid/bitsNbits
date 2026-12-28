@@ -1,32 +1,20 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getLastResult, startQuiz } from '../api';
 import { getUrlStateOverride } from '../api/client';
 import { Layout } from '../components/Layout';
 import { Illustration } from '../components/Illustration';
+import { OptionItem } from '../components/OptionItem';
 import { PageTransitionLink as Link, usePageNavigate } from '../components/PageTransition';
 import { RichText } from '../components/RichText';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { QuizResult } from '../types';
-import { formatDuration, optionLetter } from '../utils/format';
+import { formatDuration } from '../utils/format';
+import { calculateQuizMarks, formatMark, marksForQuestion } from '../utils/quizScore';
 
 type ReviewFilter = 'WRONG' | 'ALL_MISSED' | 'ALL';
-
-function ChoiceList({ indexes, options }: { indexes: number[]; options: string[] }) {
-  if (!indexes || indexes.length === 0) return <>Skipped</>;
-  return (
-    <>
-      {indexes.map((idx, pos) => (
-        <Fragment key={`${idx}-${pos}`}>
-          {pos > 0 && '  /  '}
-          {optionLetter(idx)}. <RichText text={options[idx] || ''} />
-        </Fragment>
-      ))}
-    </>
-  );
-}
 
 export function QuizResultsPage() {
   useDocumentTitle('Results | bitsNbits');
@@ -37,6 +25,8 @@ export function QuizResultsPage() {
   const [error, setError] = useState<string | null>(null);
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('WRONG');
   const [retrying, setRetrying] = useState(false);
+  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
+  const [pendingReviewId, setPendingReviewId] = useState<string | null>(null);
 
   const stateParam = searchParams.get('state') || '';
 
@@ -56,6 +46,16 @@ export function QuizResultsPage() {
   useEffect(() => {
     init();
   }, [init, stateParam]);
+
+  useEffect(() => {
+    if (!pendingReviewId) return;
+    const id = pendingReviewId;
+    const timer = window.setTimeout(() => {
+      document.getElementById(`review-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setPendingReviewId(null);
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [pendingReviewId, reviewFilter]);
 
   const handleRetry = () => {
     if (getUrlStateOverride() === 'error') {
@@ -90,6 +90,7 @@ export function QuizResultsPage() {
   };
 
   let body = null;
+  let reviewHeading = 'Wrong answers';
   if (loading) {
     body = <LoadingState label="Loading quiz results…" rows={4} />;
   } else if (error) {
@@ -106,11 +107,11 @@ export function QuizResultsPage() {
       />
     );
   } else {
+    const marks = calculateQuizMarks(result.items);
     const untriedCount = result.untriedCount;
     const answeredCount = result.answeredCount;
     const notTriedTotal = result.skippedCount + untriedCount;
-    const scoreAccuracyLabel =
-      answeredCount > 0 && result.accuracy !== null ? `${result.accuracy}% exact match` : 'No answers submitted';
+    const accuracyDetail = `${result.correctCount} of ${answeredCount} attempted`;
 
     const wrongIds = result.items
       .filter((it) => !it.correct && !it.skipped && !it.untried)
@@ -122,41 +123,97 @@ export function QuizResultsPage() {
       return !it.correct && !it.skipped && !it.untried;
     });
 
+    reviewHeading = reviewFilter === 'WRONG'
+      ? 'Wrong answers'
+      : reviewFilter === 'ALL_MISSED'
+        ? 'Wrong and missed questions'
+        : 'All questions';
+
+    const topicRows = new Map<string, {
+      topic: string;
+      correct: number;
+      wrong: number;
+      skipped: number;
+      untried: number;
+      maximum: number;
+      earned: number;
+      lost: number;
+    }>();
+    result.items.forEach((item) => {
+      const topic = item.question.topic || 'Other';
+      const row = topicRows.get(topic) || {
+        topic, correct: 0, wrong: 0, skipped: 0, untried: 0, maximum: 0, earned: 0, lost: 0,
+      };
+      const itemMarks = marksForQuestion(item.question);
+      row.maximum += itemMarks;
+      if (item.correct) {
+        row.correct += 1;
+        row.earned += itemMarks;
+      } else if (item.untried) {
+        row.untried += 1;
+      } else if (item.skipped) {
+        row.skipped += 1;
+      } else {
+        row.wrong += 1;
+        if (item.question.type === 'MCQ') row.lost += itemMarks / 3;
+      }
+      topicRows.set(topic, row);
+    });
+
+    const expandAll = visibleItems.length > 0 && visibleItems.every((item) => expandedItems[item.question.id]);
+    const toggleExpandAll = () => {
+      const nextExpanded = !expandAll;
+      setExpandedItems((previous) => {
+        const next = { ...previous };
+        visibleItems.forEach((item) => { next[item.question.id] = nextExpanded; });
+        return next;
+      });
+    };
+
+    const jumpToReview = (item: QuizResult['items'][number]) => {
+      const targetFilter: ReviewFilter = item.correct && reviewFilter !== 'ALL' ? 'ALL' :
+        (item.skipped || item.untried) && reviewFilter === 'WRONG' ? 'ALL_MISSED' : reviewFilter;
+      setReviewFilter(targetFilter);
+      setExpandedItems((previous) => ({ ...previous, [item.question.id]: true }));
+      setPendingReviewId(item.question.id);
+    };
+
     body = (
-      <div className="stack-xl reveal">
-        <div className="stats-strip cols-4">
+      <div className="quiz-results-content stack-xl reveal">
+        <div className="stats-strip quiz-results-score-strip">
           <div className="stat-cell">
-            <span className="stat-label">Score</span>
+            <span className="stat-label">Net score</span>
             <span className="stat-value">
-              {result.correctCount} / {result.endedEarly ? answeredCount : result.total}
+              {formatMark(marks.net)} / {formatMark(marks.maximum)}
             </span>
-            <span className="stat-sub">
-              {scoreAccuracyLabel}
-              {result.endedEarly ? ' · Ended early' : ''}
-            </span>
+            <span className="stat-sub">{result.endedEarly ? 'Ended early' : result.config.label || 'Quiz session'}</span>
+          </div>
+          <div className="stat-cell">
+            <span className="stat-label">Marks earned</span>
+            <span className="stat-value">{formatMark(marks.earned)}</span>
+            <span className="stat-sub">Correct answers</span>
+          </div>
+          <div className="stat-cell">
+            <span className="stat-label">Marks lost</span>
+            <span className="stat-value">{formatMark(marks.lost)}</span>
+            <span className="stat-sub">MCQ penalties</span>
+          </div>
+          <div className="stat-cell">
+            <span className="stat-label">Accuracy</span>
+            <span className="stat-value">{result.accuracy === null ? '—' : `${result.accuracy}%`}</span>
+            <span className="stat-sub">{accuracyDetail}</span>
           </div>
           <div className="stat-cell">
             <span className="stat-label">Time taken</span>
             <span className="stat-value">{formatDuration(result.elapsedSeconds)}</span>
-            <span className="stat-sub">{result.config.label || 'Quiz session'}</span>
-          </div>
-          <div className="stat-cell">
-            <span className="stat-label">Wrong</span>
-            <span className="stat-value">{result.wrongCount}</span>
-            <span className="stat-sub">No negative marks</span>
-          </div>
-          <div className="stat-cell">
-            <span className="stat-label">{untriedCount > 0 ? 'Not tried' : 'Skipped'}</span>
-            <span className="stat-value">{untriedCount > 0 ? untriedCount : result.skippedCount}</span>
-            <span className="stat-sub">
-              {untriedCount > 0 && result.skippedCount > 0
-                ? `${result.skippedCount} skipped · not counted wrong`
-                : 'Not counted wrong'}
-            </span>
+            <span className="stat-sub">This quiz</span>
           </div>
         </div>
+        {marks.usesFallbackMarks && (
+          <p className="quiz-mark-note is-results-note">Marks unavailable; calculated as 1 mark per question.</p>
+        )}
 
-        <section className="flat-section stack-md" aria-label="Question outcome grid">
+        <section className="quiz-results-section stack-md" aria-label="Question outcome grid">
           <div className="panel-heading-bar is-flush">
             <h2 className="section-title">Outcome grid</h2>
             <span className="meta-mono tabular">{result.total} questions</span>
@@ -202,14 +259,16 @@ export function QuizResultsPage() {
                   className={`result-square ${cls}`}
                   href={`#review-${it.question.id}`}
                   aria-label={`Question ${idx + 1}: ${statusLabel}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    jumpToReview(it);
+                  }}
                 >
                   <span aria-hidden="true">{sym}</span>
                 </a>
               );
             })}
           </div>
-
-          <hr className="divider" />
 
           <div className="btn-row btn-row-stack-mobile">
             {wrongIds.length > 0 && (
@@ -234,15 +293,35 @@ export function QuizResultsPage() {
           </div>
         </section>
 
+        <section className="quiz-results-section stack-sm" aria-label="Topic breakdown">
+          <div className="panel-heading-bar is-flush">
+            <h2 className="section-title">Topic breakdown</h2>
+            <span className="meta-mono tabular">{topicRows.size} topics</span>
+          </div>
+          <div className="quiz-topic-breakdown">
+            {[...topicRows.values()].map((row) => (
+              <div className="quiz-topic-row" key={row.topic}>
+                <strong>{row.topic}</strong>
+                <span className="quiz-topic-counts">
+                  {row.correct} correct · {row.wrong} wrong · {row.skipped} skipped
+                  {row.untried > 0 ? ` · ${row.untried} not tried` : ''}
+                </span>
+                <span className="meta-mono tabular">{formatMark(row.earned - row.lost)} / {formatMark(row.maximum)} marks</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <section className="stack-md" aria-label="Review answers">
-          <div className="col-gap-sm">
+          <div className="quiz-results-review-heading">
             <div className="panel-heading-bar is-flush">
-              <h2 className="section-title">Review wrong answers</h2>
+              <h2 className="section-title">{reviewHeading}</h2>
               <span className="meta-mono tabular">{visibleItems.length} shown</span>
             </div>
             <SegmentedControl<ReviewFilter>
               mode="toggle"
               ariaLabel="Review filter"
+              className="quiz-results-filter"
               options={[
                 { value: 'WRONG', label: `Wrong (${result.wrongCount})` },
                 {
@@ -257,6 +336,9 @@ export function QuizResultsPage() {
               value={reviewFilter}
               onChange={setReviewFilter}
             />
+            <button type="button" className="btn btn-ghost btn-sm" onClick={toggleExpandAll}>
+              {expandAll ? 'Collapse all' : 'Expand all'}
+            </button>
           </div>
 
           {visibleItems.length === 0 ? (
@@ -271,56 +353,60 @@ export function QuizResultsPage() {
               </p>
             </div>
           ) : (
-            <div className="review-list">
+            <div className="review-list quiz-results-review-list">
               {visibleItems.map((it) => {
                 const q = it.question;
                 const qNum = result.items.indexOf(it) + 1;
                 const isWrongItem = !it.correct && !it.skipped && !it.untried;
                 const status = it.correct
-                  ? 'Correct ✓'
+                  ? 'Correct'
                   : it.untried
-                    ? 'Not tried ·'
+                    ? 'Not tried'
                     : it.skipped
                       ? 'Skipped'
-                      : 'Wrong ×';
+                      : 'Wrong';
+                const expanded = Boolean(expandedItems[q.id]);
 
                 return (
                   <article key={q.id} id={`review-${q.id}`} className={`review-card${isWrongItem ? ' is-wrong' : ''}`}>
-                    <div className="review-card-head">
-                      <div className="meta-line">
+                    <button
+                      type="button"
+                      className="quiz-review-summary"
+                      aria-expanded={expanded}
+                      aria-controls={`review-content-${q.id}`}
+                      onClick={() => setExpandedItems((previous) => ({ ...previous, [q.id]: !previous[q.id] }))}
+                    >
+                      <span className="quiz-review-summary-meta">
                         <span className="meta-mono is-strong">Q{String(qNum).padStart(2, '0')}</span>
-                        <span className="meta-sep" aria-hidden="true">
-                          ·
-                        </span>
                         <span>{q.topic}</span>
-                        <span className="meta-sep" aria-hidden="true">
-                          ·
-                        </span>
                         <span>{q.type}</span>
-                      </div>
-                      <span className={`meta-mono is-lg ${isWrongItem ? 'is-wrong' : 'is-strong'}`}>{status}</span>
+                        <span className={`quiz-review-status ${isWrongItem ? 'is-wrong' : it.correct ? 'is-correct' : ''}`}>{status}</span>
+                      </span>
+                      <span className="quiz-review-summary-question"><RichText text={q.stem} /></span>
+                      <span className={`quiz-review-chevron${expanded ? ' is-open' : ''}`} aria-hidden="true">⌄</span>
+                    </button>
+                    <div id={`review-content-${q.id}`} className="quiz-review-content" hidden={!expanded}>
+                        <div className="quiz-review-question-box"><RichText text={q.stem} /></div>
+                        <div className="options-list quiz-review-options" role={q.type === 'MSQ' ? 'group' : 'radiogroup'} aria-label={`Question ${qNum} answer options`}>
+                          {q.options.map((option, index) => (
+                            <OptionItem
+                              key={`${q.id}-review-${index}`}
+                              displayPos={index}
+                              text={option}
+                              isMSQ={q.type === 'MSQ'}
+                              selected={it.selected.includes(index)}
+                              submitted
+                              isCorrectOption={q.correct.includes(index)}
+                              showUnselectedCorrect
+                              onSelect={() => undefined}
+                            />
+                          ))}
+                        </div>
+                        <div className="quiz-review-explanation">
+                          <p className="explanation-body"><RichText text={q.explanation} /></p>
+                          {q.sourceHint?.trim() && <div className="review-source-line">Source: {q.sourceHint}</div>}
+                        </div>
                     </div>
-                    <p className="copy-stem-sm">
-                      <RichText text={q.stem} />
-                    </p>
-                    <div className="review-answer-compare">
-                      <div className="compare-box">
-                        <span className="compare-box-label">Your selection</span>
-                        <span>{it.untried ? 'Not tried' : <ChoiceList indexes={it.selected} options={q.options} />}</span>
-                      </div>
-                      <div className="compare-box">
-                        <span className="compare-box-label">Correct answer</span>
-                        <span>
-                          <strong>
-                            <ChoiceList indexes={q.correct} options={q.options} />
-                          </strong>
-                        </span>
-                      </div>
-                    </div>
-                    <p className="explanation-body is-tight">
-                      <RichText text={q.explanation} />
-                    </p>
-                    <div className="review-source-line">Source: {q.sourceHint}</div>
                   </article>
                 );
               })}
@@ -339,15 +425,20 @@ export function QuizResultsPage() {
         { label: 'Progress', to: '/progress' },
       ]}
     >
-      <div className="page-head illustrated-head">
-        <span className="kicker">Results</span>
-        <h1 className="page-title">Quiz results</h1>
-        <p className="page-subtitle">Review exact-match grading, outcomes, and explanations.</p>
-        {result && !loading && !error && (
-          <Illustration name="online-test" hideOnMobile maxWidthDesktop={180} className="illustration-heading" />
-        )}
+      <div className="quiz-results-page">
+        <header className="quiz-results-header">
+          <div>
+            <h1>Quiz results</h1>
+            {result && !loading && !error && (
+              <p>{result.config.subject} · {result.config.topic === 'ALL' ? 'All topics' : result.config.topic}</p>
+            )}
+          </div>
+          {result && !loading && !error && (
+            <Illustration name="online-test" hideOnMobile maxWidthDesktop={108} className="quiz-results-illustration" />
+          )}
+        </header>
+        {body}
       </div>
-      {body}
     </Layout>
   );
 }

@@ -130,7 +130,7 @@ export function HomePage() {
             <li className="tgg-step">
               <span className="tgg-step-num">3</span>
               <div>
-                <strong>Practise with instant keys.</strong> Shuffled options, zero negative marking, and source-linked explanations.
+                <strong>Practise with instant keys.</strong> Shuffled options, MCQ penalties, exact-match MSQ grading, and source-linked explanations.
               </div>
             </li>
             <li className="tgg-step">
@@ -197,7 +197,7 @@ export function HomePage() {
             <span className="hm-journey-kicker">Step 03 · Instant Feedback</span>
             <h3 className="hm-journey-title">Exact-match MSQ grading with source references</h3>
             <p className="hm-journey-text">
-              Check your answer immediately with zero negative marking, read the explanation, and jump straight back to
+              Check your answer immediately, read the explanation, and jump straight back to
               the exact page in your uploaded notes.
             </p>
           </div>

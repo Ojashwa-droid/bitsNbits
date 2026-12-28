@@ -20,6 +20,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { GradedResult, Question, QuestionReport, QuizSession } from '../types';
 import { formatDuration, shuffleIndexes, toDisplayLetters } from '../utils/format';
+import { formatMark, formatQuestionMark, marksForQuestion, questionHasProvidedMarks } from '../utils/quizScore';
 
 export function QuizSessionPage() {
   useDocumentTitle('Quiz | bitsNbits');
@@ -43,10 +44,12 @@ export function QuizSessionPage() {
   const [reportStatus, setReportStatus] = useState('');
   const [savingReport, setSavingReport] = useState(false);
 
-  const [elapsed, setElapsed] = useState(0);
+  const [timeRemaining, setTimeRemaining] = useState(90);
+  const [timerPaused, setTimerPaused] = useState(false);
   const [showTimer, setShowTimer] = useState(true);
   const [saveNotice, setSaveNotice] = useState('');
   const [tryAgainLocal, setTryAgainLocal] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [pendingTarget, setPendingTarget] = useState('/');
@@ -71,6 +74,8 @@ export function QuizSessionPage() {
     setReportStatus('');
     setSaveNotice('');
     setTryAgainLocal(false);
+    setTimerPaused(false);
+    setTimeRemaining(90);
 
     const existing = sess.answers[q.id];
     if (existing && existing.submitted && !existing.skipped) {
@@ -107,7 +112,6 @@ export function QuizSessionPage() {
       setQuestions(data.questions);
       setReportedMap(data.reportedMap || {});
       syncQuestionState(data.session, data.questions);
-      setElapsed(Math.max(0, Math.floor((Date.now() - data.session.startedAt) / 1000)));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong while resuming your quiz.');
     } finally {
@@ -133,16 +137,12 @@ export function QuizSessionPage() {
   const currentQuestion = session ? questions[session.currentIndex] || null : null;
   const isLast = session ? session.currentIndex >= questions.length - 1 : false;
 
-  // Live timer
+  // Per-question countdown. Pause freezes the current question's remaining time.
   useEffect(() => {
-    if (!session || !questions.length) return;
-    const tick = () => {
-      setElapsed(Math.max(0, Math.floor((Date.now() - session.startedAt) / 1000)));
-    };
-    tick();
-    const id = window.setInterval(tick, 1000);
+    if (!session || !currentQuestion || timerPaused || timeRemaining <= 0) return;
+    const id = window.setInterval(() => setTimeRemaining((value) => Math.max(0, value - 1)), 1000);
     return () => window.clearInterval(id);
-  }, [session, questions.length]);
+  }, [session, currentQuestion, timerPaused, timeRemaining]);
 
   // Save position on page unload / tab close
   useEffect(() => {
@@ -241,7 +241,7 @@ export function QuizSessionPage() {
   );
 
   const handleSubmit = useCallback(async () => {
-    if (!currentQuestion || !session || graded || selected.length === 0 || submitting) return;
+    if (!currentQuestion || !session || graded || selected.length === 0 || submitting || timerPaused) return;
     if (tryAgainLocal || session.answers[currentQuestion.id]?.submitted) {
       const sortedSel = [...selected].sort((a, b) => a - b);
       const sortedKey = [...currentQuestion.correct].sort((a, b) => a - b);
@@ -286,7 +286,7 @@ export function QuizSessionPage() {
     } finally {
       setSubmitting(false);
     }
-  }, [currentQuestion, session, graded, selected, submitting, tryAgainLocal]);
+  }, [currentQuestion, session, graded, selected, submitting, tryAgainLocal, timerPaused]);
 
   const handlePrevious = useCallback(async () => {
     if (!session || session.currentIndex <= 0) return;
@@ -310,6 +310,10 @@ export function QuizSessionPage() {
     setGraded(null);
     setSelected([]);
     setInlineError('');
+  }, []);
+
+  const toggleTimerPaused = useCallback(() => {
+    setTimerPaused((paused) => !paused);
   }, []);
 
   const handleSkip = useCallback(async () => {
@@ -372,6 +376,11 @@ export function QuizSessionPage() {
 
       const tag = ((ev.target as HTMLElement | null)?.tagName || '').toLowerCase();
       if (tag === 'textarea' || tag === 'input') return;
+      if (ev.key.toLowerCase() === 'p') {
+        ev.preventDefault();
+        toggleTimerPaused();
+        return;
+      }
       if (!currentQuestion) return;
 
       if (!graded && ['1', '2', '3', '4'].includes(ev.key)) {
@@ -392,7 +401,7 @@ export function QuizSessionPage() {
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [hasActiveQuiz, exitDialogOpen, openExitDialog, currentQuestion, graded, selected.length, handleToggleOption, handleNext, handleSubmit]);
+  }, [hasActiveQuiz, exitDialogOpen, openExitDialog, currentQuestion, graded, selected.length, handleToggleOption, handleNext, handleSubmit, toggleTimerPaused]);
 
   const handleSaveReport = async () => {
     if (!currentQuestion || savingReport) return;
@@ -415,6 +424,25 @@ export function QuizSessionPage() {
   };
 
   const alreadyReported = currentQuestion ? Boolean(reportedMap[currentQuestion.id]) : false;
+  const currentMarks = currentQuestion ? marksForQuestion(currentQuestion) : 1;
+  const currentMarksLabel = currentQuestion?.type === 'MSQ'
+    ? `+${formatQuestionMark(currentMarks)} · no negative`
+    : `+${formatQuestionMark(currentMarks)} · ${formatMark(-currentMarks / 3)}`;
+
+  useEffect(() => {
+    const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      setInlineError('Full screen is unavailable in this browser.');
+    }
+  };
 
   return (
     <Layout
@@ -441,6 +469,7 @@ export function QuizSessionPage() {
         />
       ) : (
         <>
+          <div className="quiz-page-column">
           <div className="quiz-topbar-meta">
             <div>
               <nav className="quiz-breadcrumb" aria-label="Breadcrumb">
@@ -463,11 +492,22 @@ export function QuizSessionPage() {
               <span className="quiz-counter" aria-label={`Question ${session.currentIndex + 1} of ${questions.length}`}>
                 {String(session.currentIndex + 1).padStart(2, '0')} / {String(questions.length).padStart(2, '0')}
               </span>
-              {showTimer && (
-                <span className="meta-mono is-md tabular" aria-label="Elapsed time">
-                  {formatDuration(elapsed)}
-                </span>
-              )}
+              <div className="quiz-timer-control">
+                {showTimer && (
+                  <span className="meta-mono is-md tabular" aria-label={timeRemaining > 0 ? 'Time remaining' : 'Over time'}>
+                    {timeRemaining > 0 ? formatDuration(timeRemaining) : 'Over time'}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  aria-pressed={timerPaused}
+                  aria-label={timerPaused ? 'Resume timer' : 'Pause timer'}
+                  onClick={toggleTimerPaused}
+                >
+                  {timerPaused ? 'Resume' : 'Pause'}
+                </button>
+              </div>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -475,6 +515,9 @@ export function QuizSessionPage() {
                 onClick={() => setShowTimer((prev) => !prev)}
               >
                 {showTimer ? 'Hide timer' : 'Show timer'}
+              </button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={handleSave}>
+                Save
               </button>
               <button
                 type="button"
@@ -503,7 +546,32 @@ export function QuizSessionPage() {
             })}
           </div>
 
-          <div className="split-grid reveal">
+          <div className="quiz-session-content reveal">
+            <div className="quiz-tools-row">
+              <span className="quiz-type-label">
+                {currentQuestion.type === 'MSQ' ? 'MSQ · Select all that apply · Exact match' : 'MCQ · Select one'}
+                <span className="quiz-marks-label">{currentMarksLabel}</span>
+              </span>
+              <div className="quiz-tools-actions">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setReportOpen((prev) => !prev);
+                    setReportStatus('');
+                    window.setTimeout(() => reportInputRef.current?.focus(), 0);
+                  }}
+                >
+                  {alreadyReported ? 'Update report' : 'Report'}
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={toggleFullscreen}>
+                  {isFullscreen ? 'Exit full screen' : 'Full screen'}
+                </button>
+              </div>
+            </div>
+            {!questionHasProvidedMarks(currentQuestion) && (
+              <p className="quiz-mark-note">Marks unavailable; calculated as 1 mark per question.</p>
+            )}
             <QuestionCard
               question={currentQuestion}
               displayOrder={displayOrder}
@@ -513,64 +581,76 @@ export function QuizSessionPage() {
               onToggleOption={handleToggleOption}
               optionButtonRefs={optionButtonRefs}
               inlineError={inlineError}
+              paused={timerPaused}
+              onResume={toggleTimerPaused}
             >
-              {!graded ? (
-                <>
-                  <div className="quiz-bottom-bar is-sticky-mobile">
-                    <div className="quiz-bottom-tools">
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={handleSave}>
-                        Save
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => {
-                          setReportOpen((prev) => !prev);
-                          setReportStatus('');
-                          window.setTimeout(() => reportInputRef.current?.focus(), 0);
-                        }}
-                      >
-                        Report
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        disabled={session.currentIndex === 0 || submitting}
-                        onClick={handlePrevious}
-                      >
-                        Previous
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        disabled={submitting}
-                        onClick={handleSkip}
-                      >
-                        Skip
-                      </button>
-                    </div>
+              <div className={`quiz-bottom-bar is-sticky-mobile${graded ? ' is-graded' : ''}`}>
+                <div className="quiz-bottom-tools">
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={session.currentIndex === 0 || submitting}
+                    onClick={handlePrevious}
+                  >
+                    Previous
+                  </button>
+                  {!graded ? (
                     <button
                       type="button"
-                      className="btn btn-primary btn-block"
-                      disabled={selected.length === 0 || submitting}
-                      onClick={handleSubmit}
+                      className="btn btn-ghost btn-sm"
+                      disabled={submitting}
+                      onClick={handleSkip}
                     >
-                      {submitting ? 'Checking…' : 'Submit answer'}
+                      Skip
                     </button>
-                  </div>
-                  <p className="keyboard-hint">Keys: 1–4 select option · Enter submits</p>
-                </>
+                  ) : (
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={handleTryAgain}>
+                      Try again
+                    </button>
+                  )}
+                </div>
+                {!graded ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={selected.length === 0 || submitting || timerPaused}
+                    onClick={handleSubmit}
+                  >
+                    {submitting ? 'Checking…' : 'Submit answer'}
+                  </button>
+                ) : (
+                  <button ref={nextBtnRef} type="button" className="btn btn-primary" onClick={handleNext}>
+                    {isLast ? 'View results' : 'Next question'}
+                  </button>
+                )}
+              </div>
+              {!graded ? (
+                <p className="keyboard-hint">Keys: 1–4 select option · Enter submits · P pauses</p>
               ) : (
-                <>
-                  <div className="quiz-action-bar is-sticky-mobile is-mobile-only is-single">
-                    <button type="button" className="btn btn-primary btn-block" onClick={handleNext}>
-                      {isLast ? 'View results' : 'Next question'}
-                    </button>
-                  </div>
-                  <p className="keyboard-hint">Press Enter for {isLast ? 'results' : 'next question'}</p>
-                </>
+                <p className="keyboard-hint">Press Enter for {isLast ? 'results' : 'next question'} · P pauses</p>
               )}
             </QuestionCard>
+
+            {reportOpen && (
+              <div className="report-box stack-sm quiz-report-box">
+                <label htmlFor="report-reason" className="field-label is-flush">Optional note on the issue</label>
+                <textarea
+                  ref={reportInputRef}
+                  id="report-reason"
+                  className="report-textarea"
+                  placeholder="e.g., Ambiguous wording, wrong answer key, or typo in source hint"
+                  value={reportReason}
+                  onChange={(ev) => setReportReason(ev.target.value)}
+                />
+                <div className="btn-row">
+                  <button type="button" className="btn btn-primary btn-sm" disabled={savingReport} onClick={handleSaveReport}>
+                    Save report
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReportOpen(false)}>Cancel</button>
+                </div>
+              </div>
+            )}
+            {reportStatus && <p className="inline-notice is-info mt-xs" role="status">{reportStatus}</p>}
 
             <div>
               {graded ? (
@@ -583,7 +663,13 @@ export function QuizSessionPage() {
                       <span className={`verdict-mark ${graded.isCorrect ? 'is-correct' : 'is-wrong'}`} aria-hidden="true">
                         {graded.isCorrect ? '✓' : '×'}
                       </span>
-                      <span>{graded.isCorrect ? 'Correct: exact match' : 'Incorrect: no partial marks'}</span>
+                      <span>
+                        {graded.isCorrect
+                          ? `Correct · +${formatQuestionMark(currentMarks)} mark${currentMarks === 1 ? '' : 's'}`
+                          : currentQuestion.type === 'MCQ'
+                            ? `Incorrect · ${formatMark(-currentMarks / 3)} marks`
+                            : 'Incorrect · 0 marks'}
+                      </span>
                     </div>
                     <span className="meta-mono">
                       Key: {toDisplayLetters(graded.correctIndexes, displayOrder)} · Yours:{' '}
@@ -593,137 +679,11 @@ export function QuizSessionPage() {
                   <p className="explanation-body">
                     <RichText text={graded.explanation} />
                   </p>
-                  <div className="source-hint">Source: {graded.sourceHint}</div>
-                  <hr className="divider" />
-                  <div className="row-between">
-                    {alreadyReported && !reportOpen ? (
-                      <span className="meta-mono">✓ Question reported</span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => {
-                          setReportOpen((prev) => !prev);
-                          setReportStatus('');
-                          window.setTimeout(() => reportInputRef.current?.focus(), 0);
-                        }}
-                      >
-                        {alreadyReported ? 'Update report' : 'Report question'}
-                      </button>
-                    )}
-                    <div className="btn-row">
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={handleTryAgain}>
-                        Try again
-                      </button>
-                      <button
-                        ref={nextBtnRef}
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={handleNext}
-                      >
-                        {isLast ? 'View results' : 'Next question'}
-                      </button>
-                    </div>
-                  </div>
-
-                  {reportOpen && (
-                    <div className="report-box stack-sm">
-                      <label htmlFor="report-reason" className="field-label is-flush">
-                        Optional note on the issue
-                      </label>
-                      <textarea
-                        ref={reportInputRef}
-                        id="report-reason"
-                        className="report-textarea"
-                        placeholder="e.g., Ambiguous wording, wrong answer key, or typo in source hint"
-                        value={reportReason}
-                        onChange={(ev) => setReportReason(ev.target.value)}
-                      />
-                      <div className="btn-row">
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          disabled={savingReport}
-                          onClick={handleSaveReport}
-                        >
-                          Save report
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-sm"
-                          onClick={() => setReportOpen(false)}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {reportStatus && (
-                    <p className="inline-notice is-info mt-xs" role="status">
-                      {reportStatus}
-                    </p>
-                  )}
+                  {graded.sourceHint?.trim() && <div className="source-hint">Source: {graded.sourceHint}</div>}
                 </aside>
-              ) : (
-                <aside className="flat-section stack-md" aria-label="Question details">
-                  <div className="panel-heading-bar is-flush">
-                    <h2 className="section-title">Marking guide</h2>
-                    <span className="meta-mono is-sm">{currentQuestion.difficulty}</span>
-                  </div>
-                  <p className="copy-muted is-prose">
-                    {currentQuestion.type === 'MSQ'
-                      ? 'This is a Multiple Select Question (MSQ). Choose every correct option. You only get the mark if your selected set matches the answer key exactly.'
-                      : 'This is a Multiple Choice Question (MCQ). Choose the single best option out of four.'}
-                  </p>
-                  <div className="meta-line">
-                    <span>No partial marks</span>
-                    <span className="meta-sep" aria-hidden="true">
-                      ·
-                    </span>
-                    <span>No negative marking</span>
-                  </div>
-                  <p className="source-hint">Source hint revealed after you submit.</p>
-                  {reportOpen && (
-                    <div className="report-box stack-sm">
-                      <label htmlFor="report-reason" className="field-label is-flush">
-                        Optional note on the issue
-                      </label>
-                      <textarea
-                        ref={reportInputRef}
-                        id="report-reason"
-                        className="report-textarea"
-                        placeholder="e.g., Ambiguous wording, wrong answer key, or typo in source hint"
-                        value={reportReason}
-                        onChange={(ev) => setReportReason(ev.target.value)}
-                      />
-                      <div className="btn-row">
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          disabled={savingReport}
-                          onClick={handleSaveReport}
-                        >
-                          Save report
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-sm"
-                          onClick={() => setReportOpen(false)}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  {reportStatus && (
-                    <p className="inline-notice is-info mt-xs" role="status">
-                      {reportStatus}
-                    </p>
-                  )}
-                </aside>
-              )}
+              ) : null}
             </div>
+          </div>
           </div>
         </>
       )}
