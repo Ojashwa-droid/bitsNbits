@@ -209,10 +209,6 @@ export function QuizResultsPage() {
             <span className="stat-sub">This quiz</span>
           </div>
         </div>
-        {marks.usesFallbackMarks && (
-          <p className="quiz-mark-note is-results-note">Marks unavailable; calculated as 1 mark per question.</p>
-        )}
-
         <section className="quiz-results-section stack-md" aria-label="Question outcome grid">
           <div className="panel-heading-bar is-flush">
             <h2 className="section-title">Outcome grid</h2>
@@ -391,9 +387,10 @@ export function QuizResultsPage() {
                           {q.options.map((option, index) => (
                             <OptionItem
                               key={`${q.id}-review-${index}`}
+                              questionId={q.id}
+                              questionType={q.type}
                               displayPos={index}
                               text={option}
-                              isMSQ={q.type === 'MSQ'}
                               selected={it.selected.includes(index)}
                               submitted
                               isCorrectOption={q.correct.includes(index)}

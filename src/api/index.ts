@@ -116,10 +116,20 @@ function shuffle<T>(list: T[]): T[] {
 function ensureSeeded(): Question[] {
   const existing = readStorage<Question[] | null>(STORAGE_KEYS.questions, null);
   if (!Array.isArray(existing) || existing.length === 0) {
-    writeStorage(STORAGE_KEYS.questions, SEED_QUESTIONS);
-    return clone(SEED_QUESTIONS);
+    const seeded = SEED_QUESTIONS.map((question) => ({ ...question, marks: question.marks ?? 1 }));
+    writeStorage(STORAGE_KEYS.questions, seeded);
+    return clone(seeded);
   }
-  return existing;
+  const normalized = existing.map((question) => ({
+    ...question,
+    marks: typeof question.marks === 'number' && Number.isFinite(question.marks) && question.marks > 0
+      ? question.marks
+      : 1,
+  }));
+  if (normalized.some((question, index) => question.marks !== existing[index]?.marks)) {
+    writeStorage(STORAGE_KEYS.questions, normalized);
+  }
+  return normalized;
 }
 
 function ensureAttemptsSeeded(questions: Question[]): Attempt[] {
@@ -726,6 +736,7 @@ export async function uploadNotes(
       topic: tpl.topic,
       type: tpl.type,
       difficulty: tpl.difficulty,
+      marks: tpl.marks ?? 1,
       stem: stemText,
       options: tpl.options.slice(),
       correct: tpl.correct.slice(),
@@ -772,6 +783,7 @@ export async function startQuiz(config: {
   type?: QuestionFilterType;
   count?: number;
   label?: string;
+  secondsPerQuestion?: 90 | 120 | 180;
 }): Promise<QuizSession> {
   await delay(110);
   const questions = ensureSeeded();
@@ -805,16 +817,34 @@ export async function startQuiz(config: {
       type: config.type || 'MIXED',
       count: chosen.length,
       label: config.label || 'Practice session',
+      secondsPerQuestion: config.secondsPerQuestion === 120 || config.secondsPerQuestion === 180
+        ? config.secondsPerQuestion
+        : 90,
     },
     questionIds: chosen.map((q) => q.id),
     currentIndex: 0,
     answers: {},
+    questionElapsedSeconds: {},
     startedAt: now,
     lastSavedAt: now,
     completedAt: null,
     elapsedSeconds: 0,
   };
 
+  writeStorage(STORAGE_KEYS.activeQuiz, session);
+  return clone(session);
+}
+
+export function saveQuestionElapsedSync(questionId: string, elapsedSeconds: number): QuizSession | null {
+  const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
+  if (!session || !session.questionIds.includes(questionId)) return null;
+  session.questionElapsedSeconds = session.questionElapsedSeconds || {};
+  const safeSeconds = Math.max(0, Math.floor(Number(elapsedSeconds) || 0));
+  session.questionElapsedSeconds[questionId] = safeSeconds;
+  if (session.answers[questionId]?.submitted) {
+    session.answers[questionId].elapsedSeconds = safeSeconds;
+  }
+  session.lastSavedAt = Date.now();
   writeStorage(STORAGE_KEYS.activeQuiz, session);
   return clone(session);
 }
@@ -882,6 +912,7 @@ export async function submitAnswer(
   questionId: string,
   selectedIndexes: number[],
   currentIndex?: number,
+  elapsedSeconds = 0,
 ): Promise<GradedResult> {
   await delay(80);
   const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
@@ -901,7 +932,9 @@ export async function submitAnswer(
     skipped: false,
     correct: isCorrect,
     answeredAt: now,
+    elapsedSeconds: Math.max(0, Math.floor(elapsedSeconds)),
   };
+  session.questionElapsedSeconds = { ...(session.questionElapsedSeconds || {}), [questionId]: Math.max(0, Math.floor(elapsedSeconds)) };
   if (typeof currentIndex === 'number' && !Number.isNaN(currentIndex)) {
     session.currentIndex = Math.max(0, Math.min(currentIndex, session.questionIds.length - 1));
   } else {
@@ -934,7 +967,7 @@ export async function submitAnswer(
   };
 }
 
-export async function skipQuestion(questionId: string): Promise<QuizSession> {
+export async function skipQuestion(questionId: string, elapsedSeconds = 0): Promise<QuizSession> {
   await delay(50);
   const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
   if (!session) throw new Error('Active quiz session not found.');
@@ -945,7 +978,9 @@ export async function skipQuestion(questionId: string): Promise<QuizSession> {
     skipped: true,
     correct: false,
     answeredAt: Date.now(),
+    elapsedSeconds: Math.max(0, Math.floor(elapsedSeconds)),
   };
+  session.questionElapsedSeconds = { ...(session.questionElapsedSeconds || {}), [questionId]: Math.max(0, Math.floor(elapsedSeconds)) };
   if (session.currentIndex < session.questionIds.length - 1) {
     session.currentIndex += 1;
   }

@@ -35,6 +35,7 @@ export interface Question {
 export interface QuestionPoolTemplate {
   topic: string;
   type: QuestionType;
+  marks?: number;
   difficulty: Difficulty;
   stem: string;
   options: string[];
@@ -81,6 +82,7 @@ export interface QuizAnswerState {
   skipped: boolean;
   correct: boolean;
   answeredAt?: number;
+  elapsedSeconds?: number;
 }
 
 export interface QuizConfig {
@@ -89,6 +91,7 @@ export interface QuizConfig {
   type: QuestionFilterType;
   count: number;
   label: string;
+  secondsPerQuestion?: 90 | 120 | 180;
 }
 
 export interface QuizSession {
@@ -97,6 +100,7 @@ export interface QuizSession {
   questionIds: string[];
   currentIndex: number;
   answers: Record<string, QuizAnswerState>;
+  questionElapsedSeconds?: Record<string, number>;
   startedAt: number;
   lastSavedAt: number;
   completedAt: number | null;

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { TopBar } from '../components/TopBar';
-import { usePageContentTransition, usePageEntryMotion, usePageNavigate } from '../components/PageTransition';
+import { completePageEnter, completePageExit, usePageMotionPhase, usePageNavigate } from '../components/PageTransition';
 import { useAuth } from '../hooks/useAuth';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { PAGE_TRANSITION_VARIANTS } from '../motion/config';
 
 function GoogleMark() {
   return (
@@ -36,9 +38,9 @@ export function LoginPage() {
   const { status, user, signInWithGoogle, resetNotInvited } = useAuth();
   const navigate = usePageNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
   const [searchParams, setSearchParams] = useSearchParams();
-  const isPageTransitioning = usePageContentTransition();
-  const useEntryMotion = usePageEntryMotion();
+  const pageMotionPhase = usePageMotionPhase();
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -89,11 +91,16 @@ export function LoginPage() {
         Skip to main content
       </a>
       <TopBar minimal />
-      <main
+      <motion.main
         id="main-content"
         className="login-shell"
-        data-page-transition={isPageTransitioning ? 'active' : undefined}
-          data-page-entry={!isPageTransitioning && useEntryMotion ? 'active' : undefined}
+        initial={pageMotionPhase === 'enter' || navigationType === 'POP' ? 'hidden' : false}
+        animate={pageMotionPhase === 'exit' ? 'exit' : 'visible'}
+        variants={PAGE_TRANSITION_VARIANTS}
+        onAnimationComplete={(definition) => {
+          if (definition === 'exit') completePageExit();
+          if (definition === 'visible') completePageEnter();
+        }}
       >
         {status === 'not_invited' ? (
           <section className="login-card" aria-label="Invite required">
@@ -155,7 +162,7 @@ export function LoginPage() {
             </div>
           </section>
         )}
-      </main>
+      </motion.main>
       <footer className="site-footer">
         <div className="site-footer-inner">
           <span>bitsNbits · GATE CSE recall practice</span>

@@ -10,7 +10,7 @@ interface QuestionCardProps {
   submitted: boolean;
   correctIndexes: number[];
   onToggleOption: (displayPos: number) => void;
-  optionButtonRefs?: React.MutableRefObject<Array<HTMLButtonElement | null>>;
+  optionInputRefs?: React.MutableRefObject<Array<HTMLInputElement | null>>;
   inlineError?: string;
   paused?: boolean;
   onResume?: () => void;
@@ -24,7 +24,7 @@ export function QuestionCard({
   submitted,
   correctIndexes,
   onToggleOption,
-  optionButtonRefs,
+  optionInputRefs,
   inlineError,
   paused = false,
   onResume,
@@ -42,15 +42,16 @@ export function QuestionCard({
           {displayOrder.map((origIdx, displayPos) => (
             <OptionItem
               key={`${question.id}-${origIdx}`}
+              questionId={question.id}
+              questionType={question.type}
               displayPos={displayPos}
               text={question.options[origIdx]}
-              isMSQ={isMSQ}
               selected={selected.includes(origIdx)}
               submitted={submitted}
               isCorrectOption={submitted && correctIndexes.includes(origIdx)}
               onSelect={() => onToggleOption(displayPos)}
-              buttonRef={(el) => {
-                if (optionButtonRefs) optionButtonRefs.current[displayPos] = el;
+              inputRef={(el) => {
+                if (optionInputRefs) optionInputRefs.current[displayPos] = el;
               }}
             />
           ))}
