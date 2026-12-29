@@ -30,7 +30,7 @@ const QUIZ_TOUR_CHOICE_KEY = 'bitsnbits_quiz_tour_choice_v1';
 type QuizTourStage = 'transition' | 'prompt' | 'tour' | 'closed';
 const QUIZ_TOUR_STEPS = [
   { anchor: 'question-type', title: 'Question type and marks', copy: 'This row tells you whether to choose one answer or select all that apply, and shows the marks for this question.' },
-  { anchor: 'timer', title: 'Per-question timer', copy: 'The timer counts up for each question. It changes to Over time at your selected limit, but never submits or locks the question.' },
+  { anchor: 'timer', title: 'Per-question timer', copy: 'The timer counts up for each question and turns red after your selected limit. It never submits or locks the question.' },
   { anchor: 'tools', title: 'Report and full screen', copy: 'Report a question if something looks wrong, or use Full screen to focus on the question.' },
   { anchor: 'actions', title: 'Previous, Skip and Submit', copy: 'Use Previous to return, Skip to move on without an answer, or Submit answer to check your response.' },
 ] as const;
@@ -81,11 +81,9 @@ export function QuizSessionPage() {
     if (initialParams.get('tour') === '1') return 'tour';
     return hasQuizTourChoice() ? 'closed' : 'prompt';
   });
-  const [flashingQuestionId, setFlashingQuestionId] = useState<string | null>(null);
   const [visibleQuestionId, setVisibleQuestionId] = useState<string | null>(null);
   const [questionNavigationLocked, setQuestionNavigationLocked] = useState(false);
   const questionNavigationLockRef = useRef(false);
-  const flashedQuestionIdsRef = useRef(new Set<string>());
   const elapsedSecondsRef = useRef(0);
   const driverRef = useRef<Driver | null>(null);
   const tourChoiceRecordedRef = useRef(false);
@@ -326,14 +324,6 @@ export function QuizSessionPage() {
     if (!session || !currentQuestion || tourStage !== 'closed' || session.answers[currentQuestion.id]?.submitted) return;
     saveQuestionElapsedSync(currentQuestion.id, elapsedSeconds);
   }, [session?.id, currentQuestion?.id, session?.answers, elapsedSeconds, tourStage]);
-
-  useEffect(() => {
-    if (!currentQuestion || tourStage !== 'closed' || !isOverTime || flashedQuestionIdsRef.current.has(currentQuestion.id)) return;
-    flashedQuestionIdsRef.current.add(currentQuestion.id);
-    setFlashingQuestionId(currentQuestion.id);
-    const timeout = window.setTimeout(() => setFlashingQuestionId((id) => id === currentQuestion.id ? null : id), 1400);
-    return () => window.clearTimeout(timeout);
-  }, [currentQuestion?.id, tourStage, isOverTime]);
 
   // Save position on page unload / tab close
   useEffect(() => {
@@ -744,15 +734,16 @@ export function QuizSessionPage() {
               </span>
               <div data-quiz-tour="timer" className="quiz-timer-control">
                 <span
-                  className={`meta-mono is-md tabular quiz-timer-readout${isOverTime ? ' is-over-time' : ''}${flashingQuestionId === currentQuestion.id ? ' is-flashing-over-time' : ''}`}
+                  className={`meta-mono is-md tabular quiz-timer-readout${isOverTime ? ' is-over-time' : ''}`}
                   aria-label={`${formatDuration(elapsedSeconds)} elapsed${isOverTime ? ', Over time' : ''}`}
                   role="timer"
                   style={{
                     color: isOverTime ? 'var(--red)' : `color-mix(in srgb, var(--accent) ${Math.round(100 - Math.min(elapsedSeconds / timeLimit, 1) * 34)}%, var(--ink) ${Math.round(Math.min(elapsedSeconds / timeLimit, 1) * 34)}%)`,
                   }}
                 >
-                  {formatDuration(elapsedSeconds)}{isOverTime && <span className="quiz-over-time-label">Over time</span>}
+                  {formatDuration(elapsedSeconds)}
                 </span>
+                <span className="sr-only" aria-live="polite">{isOverTime ? 'Over time' : ''}</span>
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"

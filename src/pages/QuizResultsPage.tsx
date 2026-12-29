@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { getLastResult, startQuiz } from '../api';
 import { getUrlStateOverride } from '../api/client';
 import { Layout } from '../components/Layout';
@@ -11,13 +12,15 @@ import { SegmentedControl } from '../components/SegmentedControl';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { QuizResult } from '../types';
-import { formatDuration } from '../utils/format';
+import { formatDuration, optionLetter } from '../utils/format';
 import { calculateQuizMarks, formatMark, marksForQuestion } from '../utils/quizScore';
+import { DISCLOSURE_INSTANT_VARIANTS, DISCLOSURE_TRANSITION_VARIANTS } from '../motion/config';
 
-type ReviewFilter = 'WRONG' | 'ALL_MISSED' | 'ALL';
+type ReviewFilter = 'WRONG' | 'SKIPPED' | 'ALL';
 
 export function QuizResultsPage() {
   useDocumentTitle('Results | bitsNbits');
+  const reduceMotion = useReducedMotion();
   const navigate = usePageNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [result, setResult] = useState<QuizResult | null>(null);
@@ -36,6 +39,7 @@ export function QuizResultsPage() {
     try {
       const data = await getLastResult();
       setResult(data);
+      setReviewFilter(data && data.wrongCount > 0 ? 'WRONG' : 'ALL');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong while loading your last session.');
     } finally {
@@ -90,7 +94,6 @@ export function QuizResultsPage() {
   };
 
   let body = null;
-  let reviewHeading = 'Wrong answers';
   if (loading) {
     body = <LoadingState label="Loading quiz results…" rows={4} />;
   } else if (error) {
@@ -110,7 +113,6 @@ export function QuizResultsPage() {
     const marks = calculateQuizMarks(result.items);
     const untriedCount = result.untriedCount;
     const answeredCount = result.answeredCount;
-    const notTriedTotal = result.skippedCount + untriedCount;
     const accuracyDetail = `${result.correctCount} of ${answeredCount} attempted`;
 
     const wrongIds = result.items
@@ -119,15 +121,9 @@ export function QuizResultsPage() {
 
     const visibleItems = result.items.filter((it) => {
       if (reviewFilter === 'ALL') return true;
-      if (reviewFilter === 'ALL_MISSED') return !it.correct;
+      if (reviewFilter === 'SKIPPED') return it.skipped || it.untried;
       return !it.correct && !it.skipped && !it.untried;
     });
-
-    reviewHeading = reviewFilter === 'WRONG'
-      ? 'Wrong answers'
-      : reviewFilter === 'ALL_MISSED'
-        ? 'Wrong and missed questions'
-        : 'All questions';
 
     const topicRows = new Map<string, {
       topic: string;
@@ -172,7 +168,7 @@ export function QuizResultsPage() {
 
     const jumpToReview = (item: QuizResult['items'][number]) => {
       const targetFilter: ReviewFilter = item.correct && reviewFilter !== 'ALL' ? 'ALL' :
-        (item.skipped || item.untried) && reviewFilter === 'WRONG' ? 'ALL_MISSED' : reviewFilter;
+        (item.skipped || item.untried) && reviewFilter === 'WRONG' ? 'SKIPPED' : reviewFilter;
       setReviewFilter(targetFilter);
       setExpandedItems((previous) => ({ ...previous, [item.question.id]: true }));
       setPendingReviewId(item.question.id);
@@ -311,7 +307,7 @@ export function QuizResultsPage() {
         <section className="stack-md" aria-label="Review answers">
           <div className="quiz-results-review-heading">
             <div className="panel-heading-bar is-flush">
-              <h2 className="section-title">{reviewHeading}</h2>
+              <h2 className="section-title">Quiz summary</h2>
               <span className="meta-mono tabular">{visibleItems.length} shown</span>
             </div>
             <SegmentedControl<ReviewFilter>
@@ -320,13 +316,7 @@ export function QuizResultsPage() {
               className="quiz-results-filter"
               options={[
                 { value: 'WRONG', label: `Wrong (${result.wrongCount})` },
-                {
-                  value: 'ALL_MISSED',
-                  label:
-                    untriedCount > 0
-                      ? `Wrong + Not tried (${result.wrongCount + notTriedTotal})`
-                      : `Wrong + Skipped (${result.wrongCount + result.skippedCount})`,
-                },
+                { value: 'SKIPPED', label: `Skipped (${result.skippedCount + untriedCount})` },
                 { value: 'ALL', label: `All (${result.total})` },
               ]}
               value={reviewFilter}
@@ -340,12 +330,18 @@ export function QuizResultsPage() {
           {visibleItems.length === 0 ? (
             <div className="state-box">
               <h3 className="state-title">
-                {reviewFilter === 'WRONG' ? 'No wrong answers in this session' : 'Nothing to display'}
+                {reviewFilter === 'WRONG'
+                  ? 'No wrong answers in this quiz'
+                  : reviewFilter === 'SKIPPED'
+                    ? 'No skipped questions'
+                    : 'No questions to review'}
               </h3>
               <p className="state-copy mb-0">
-                {notTriedTotal > 0 && reviewFilter === 'WRONG'
-                  ? 'Unanswered and skipped questions are not counted as wrong. Switch the filter above to inspect them.'
-                  : 'Every question in this filter was answered correctly with exact match.'}
+                {reviewFilter === 'WRONG'
+                  ? 'Questions you skipped or did not answer are listed in Skipped.'
+                  : reviewFilter === 'SKIPPED'
+                    ? 'Every question in this quiz was answered.'
+                    : 'This quiz has no saved questions.'}
               </p>
             </div>
           ) : (
@@ -381,8 +377,31 @@ export function QuizResultsPage() {
                       <span className="quiz-review-summary-question"><RichText text={q.stem} /></span>
                       <span className={`quiz-review-chevron${expanded ? ' is-open' : ''}`} aria-hidden="true">⌄</span>
                     </button>
-                    <div id={`review-content-${q.id}`} className="quiz-review-content" hidden={!expanded}>
+                    <div id={`review-content-${q.id}`} className="quiz-review-content-shell">
+                      <AnimatePresence initial={false}>
+                        {expanded && (
+                          <motion.div
+                            className="quiz-review-content"
+                            initial={reduceMotion ? false : 'closed'}
+                            animate="open"
+                            exit="closed"
+                            variants={reduceMotion ? DISCLOSURE_INSTANT_VARIANTS : DISCLOSURE_TRANSITION_VARIANTS}
+                          >
                         <div className="quiz-review-question-box"><RichText text={q.stem} /></div>
+                        <div className="quiz-review-answer-details">
+                          <p>
+                            <strong>Your selection:</strong>{' '}
+                            {it.selected.length ? it.selected.map(optionLetter).join(', ') : 'Not answered'}
+                          </p>
+                          <p>
+                            <strong>Correct answer{q.correct.length === 1 ? '' : 's'}:</strong>{' '}
+                            {q.correct.map(optionLetter).join(', ')}
+                          </p>
+                          <p>
+                            <strong>Time spent:</strong>{' '}
+                            {typeof it.elapsedSeconds === 'number' ? formatDuration(it.elapsedSeconds) : 'Not recorded for this result'}
+                          </p>
+                        </div>
                         <div className="options-list quiz-review-options" role={q.type === 'MSQ' ? 'group' : 'radiogroup'} aria-label={`Question ${qNum} answer options`}>
                           {q.options.map((option, index) => (
                             <OptionItem
@@ -403,6 +422,9 @@ export function QuizResultsPage() {
                           <p className="explanation-body"><RichText text={q.explanation} /></p>
                           {q.sourceHint?.trim() && <div className="review-source-line">Source: {q.sourceHint}</div>}
                         </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
                   </article>
                 );

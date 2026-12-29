@@ -1277,10 +1277,6 @@ html[data-theme-transition="active"] .theme-switch-thumb {
   gap: 10px;
 }
 
-.quiz-results-page .btn {
-  border-radius: 0;
-}
-
 .quiz-topic-breakdown {
   display: flex;
   flex-direction: column;
@@ -1436,10 +1432,29 @@ html[data-theme-transition="active"] .theme-switch-thumb {
   flex-direction: column;
   gap: 12px;
   padding-top: 14px;
+  overflow: hidden;
 }
 
-.quiz-review-content[hidden] {
-  display: none;
+.quiz-review-content-shell {
+  min-width: 0;
+}
+
+.quiz-review-answer-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.quiz-review-answer-details p {
+  margin: 0;
+}
+
+.quiz-review-answer-details strong {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .quiz-review-question-box,
@@ -1499,7 +1514,10 @@ html[data-theme-transition="active"] .theme-switch-thumb {
   }
 
   .quiz-results-page .quiz-results-score-strip .stat-cell:last-child {
+    grid-column: 1 / -1;
     border-bottom: 0;
+    border-right: 0;
+    text-align: center;
   }
 
   .quiz-results-page .result-square-grid {
@@ -2728,22 +2746,6 @@ html[data-theme-transition="active"] .theme-switch-thumb {
   gap: 8px;
   min-width: 4.5ch;
   font-variant-numeric: tabular-nums;
-}
-
-.quiz-over-time-label {
-  color: var(--red);
-  font-size: 0.78em;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.quiz-timer-readout.is-flashing-over-time {
-  animation: quiz-time-alert 0.42s ease-in-out 3;
-}
-
-@keyframes quiz-time-alert {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.28; }
 }
 
 :root {
@@ -4347,6 +4349,7 @@ html[data-theme-transition="active"] .theme-switch-thumb {
 .quiz-bottom-bar {
   margin-top: 20px;
   display: flex;
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -4407,12 +4410,6 @@ html[data-theme-transition="active"] .theme-switch-thumb {
   gap: 8px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .quiz-timer-readout.is-flashing-over-time {
-    animation: none;
-  }
-}
-
 .quiz-question-pausable {
   position: relative;
 }
@@ -4432,6 +4429,12 @@ html[data-theme-transition="active"] .theme-switch-thumb {
   font-family: var(--font-mono);
   font-size: 1.25rem;
   backdrop-filter: blur(2px);
+}
+
+/* Dark mode keeps the question geometry identical while using a lighter text weight. */
+:root[data-theme="dark"] .quiz-page-column .quiz-stem,
+:root[data-theme="dark"] .quiz-page-column .option-btn {
+  font-weight: 300;
 }
 
 .quiz-bottom-bar.is-graded .quiz-bottom-tools {

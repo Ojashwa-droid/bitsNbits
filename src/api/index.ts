@@ -1015,12 +1015,26 @@ export async function finishQuiz(): Promise<QuizResult> {
       if (!q) return null;
       const ans = session.answers[id];
       if (!ans || !ans.submitted) {
-        return { question: q, selected: [], skipped: false, untried: true, correct: false };
+        return {
+          question: q,
+          selected: [],
+          skipped: false,
+          untried: true,
+          correct: false,
+          elapsedSeconds: session.questionElapsedSeconds?.[id],
+        };
       }
       if (ans.skipped) {
-        return { question: q, selected: [], skipped: true, untried: false, correct: false };
+        return { question: q, selected: [], skipped: true, untried: false, correct: false, elapsedSeconds: ans.elapsedSeconds };
       }
-      return { question: q, selected: ans.selected || [], skipped: false, untried: false, correct: !!ans.correct };
+      return {
+        question: q,
+        selected: ans.selected || [],
+        skipped: false,
+        untried: false,
+        correct: !!ans.correct,
+        elapsedSeconds: ans.elapsedSeconds,
+      };
     })
     .filter((item): item is QuizResultItem => item !== null);
 

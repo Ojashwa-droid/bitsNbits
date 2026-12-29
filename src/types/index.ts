@@ -147,6 +147,7 @@ export interface QuizResultItem {
   skipped: boolean;
   untried: boolean;
   correct: boolean;
+  elapsedSeconds?: number;
 }
 
 export interface QuizResult {
