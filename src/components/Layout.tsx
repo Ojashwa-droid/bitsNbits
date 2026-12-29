@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
+import { motion } from 'motion/react';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { PageTransitionLink as Link, usePageContentTransition, usePageEntryMotion, usePageNavigate } from './PageTransition';
+import { PAGE_TRANSITION_VARIANTS } from '../motion/config';
+import { completePageEnter, completePageExit, PageTransitionLink as Link, usePageMotionPhase, usePageNavigate } from './PageTransition';
 import { TopBar } from './TopBar';
 
 interface LayoutProps {
@@ -23,9 +25,9 @@ export function Layout({
 }: LayoutProps) {
   const { signOut, user } = useAuth();
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
   const navigate = usePageNavigate();
-  const isPageTransitioning = usePageContentTransition();
-  const useEntryMotion = usePageEntryMotion();
+  const pageMotionPhase = usePageMotionPhase();
 
   const handleLinkClick = (to: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (onNavigate) onNavigate(to, e);
@@ -42,14 +44,19 @@ export function Layout({
         Skip to main content
       </a>
       <TopBar hideNav={hideNav} onNavigate={onNavigate} />
-      <main
+      <motion.main
         id="main-content"
         className={homeMode ? 'page-main home-main' : 'page-main'}
-        data-page-transition={isPageTransitioning ? 'active' : undefined}
-        data-page-entry={!isPageTransitioning && useEntryMotion ? 'active' : undefined}
+        initial={pageMotionPhase === 'enter' || navigationType === 'POP' ? 'hidden' : false}
+        animate={pageMotionPhase === 'exit' ? 'exit' : 'visible'}
+        variants={PAGE_TRANSITION_VARIANTS}
+        onAnimationComplete={(definition) => {
+          if (definition === 'exit') completePageExit();
+          if (definition === 'visible') completePageEnter();
+        }}
       >
         {children}
-      </main>
+      </motion.main>
       <footer className="site-footer">
         <div className="site-footer-inner">
           <div className="footer-brand">

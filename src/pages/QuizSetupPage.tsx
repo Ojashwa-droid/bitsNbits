@@ -10,6 +10,16 @@ import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { Question, QuestionFilterType, SubjectStats, UnfinishedQuizSummary } from '../types';
 
+const QUIZ_TOUR_CHOICE_KEY = 'bitsnbits_quiz_tour_choice_v1';
+
+function hasQuizTourChoice(): boolean {
+  try {
+    return window.localStorage.getItem(QUIZ_TOUR_CHOICE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function QuizSetupPage() {
   useDocumentTitle('Quiz Setup | bitsNbits');
   const navigate = usePageNavigate();
@@ -30,10 +40,15 @@ export function QuizSetupPage() {
     initialType === 'MCQ' || initialType === 'MSQ' ? initialType : 'MIXED',
   );
   const [count, setCount] = useState(Number(searchParams.get('count')) || 10);
+  const [secondsPerQuestion, setSecondsPerQuestion] = useState<90 | 120 | 180>(() => {
+    const value = Number(searchParams.get('seconds'));
+    return value === 120 || value === 180 ? value : 90;
+  });
   const [weakHint, setWeakHint] = useState('');
 
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState('');
+  const [tourChoiceExists] = useState(hasQuizTourChoice);
 
   const stateParam = searchParams.get('state') || '';
   const weakMode = searchParams.get('mode') === 'weak';
@@ -142,7 +157,7 @@ export function QuizSetupPage() {
     }
   };
 
-  const handleStart = async () => {
+  const handleStart = async (withTour = false) => {
     if (effectiveCount === 0 || starting) return;
     setStartError('');
     setStarting(true);
@@ -153,9 +168,14 @@ export function QuizSetupPage() {
         topic: activeTopic,
         type,
         count: effectiveCount,
+        secondsPerQuestion,
         label: `${subject} · ${activeTopic === 'ALL' ? 'All topics' : activeTopic}`,
       });
-      navigate('/quiz/session');
+      const params = new URLSearchParams();
+      if (withTour) params.set('tour', '1');
+      params.set('transition', 'quiz-start-motion');
+      const query = params.toString();
+      navigate(`/quiz/session${query ? `?${query}` : ''}`);
     } catch (err) {
       setStartError(err instanceof Error ? err.message : 'Unable to start quiz.');
       setStarting(false);
@@ -256,6 +276,11 @@ export function QuizSetupPage() {
                 <Link className="btn btn-primary btn-sm" to="/quiz/session">
                   Resume quiz (question {unfinishedQuiz.currentQuestionNumber} of {unfinishedQuiz.total})
                 </Link>
+                {tourChoiceExists && (
+                  <Link className="btn btn-secondary btn-sm" to="/quiz/session?tour=1">
+                    Replay tour
+                  </Link>
+                )}
                 <button
                   type="button"
                   className="btn btn-danger btn-sm"
@@ -357,6 +382,20 @@ export function QuizSetupPage() {
                 />
               </div>
 
+              <div className="field-group">
+                <span className="field-label" id="setup-time-label">5. Seconds per question</span>
+                <SegmentedControl
+                  labelledBy="setup-time-label"
+                  options={[
+                    { value: '90', label: '90 seconds' },
+                    { value: '120', label: '120 seconds' },
+                    { value: '180', label: '180 seconds' },
+                  ]}
+                  value={String(secondsPerQuestion)}
+                  onChange={(value) => setSecondsPerQuestion(Number(value) as 90 | 120 | 180)}
+                />
+              </div>
+
               {poolCount === 0 && (
                 <div className="inline-notice is-error stack-sm">
                   <p>
@@ -417,16 +456,30 @@ export function QuizSetupPage() {
                   <span className="summary-key">Marking</span>
                   <span className="summary-val">MCQ −1/3 · MSQ exact match</span>
                 </li>
+                <li className="summary-row">
+                  <span className="summary-key">Timer</span>
+                  <span className="summary-val">{secondsPerQuestion} seconds per question</span>
+                </li>
               </ul>
               <div className="stack-sm">
                 <button
                   type="button"
                   className="btn btn-primary btn-block"
                   disabled={effectiveCount === 0 || starting}
-                  onClick={handleStart}
+                  onClick={() => handleStart()}
                 >
                   {starting ? 'Starting…' : `Start quiz (${effectiveCount})`}
                 </button>
+                {tourChoiceExists && !unfinishedQuiz && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-block"
+                    disabled={effectiveCount === 0 || starting}
+                    onClick={() => handleStart(true)}
+                  >
+                    Start quiz with tour
+                  </button>
+                )}
                 {startError && (
                   <p className="inline-notice is-error" role="alert">
                     {startError}
