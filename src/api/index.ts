@@ -776,324 +776,387 @@ export async function uploadNotes(
   return clone(batch);
 }
 
-export async function startQuiz(config: {
-  questionIds?: string[];
-  subject?: string;
-  topic?: string;
-  type?: QuestionFilterType;
-  count?: number;
-  label?: string;
-  secondsPerQuestion?: 90 | 120 | 180;
-}): Promise<QuizSession> {
-  await delay(110);
-  const questions = ensureSeeded();
-  let chosen: Question[];
+// Shared quiz operations support persistent app storage or an isolated demo store.
+type QuizStorage = {
+  readStorage: typeof readStorage;
+  writeStorage: typeof writeStorage;
+  removeStorage: typeof removeStorage;
+};
 
-  if (Array.isArray(config.questionIds) && config.questionIds.length > 0) {
-    const idSet = new Set(config.questionIds);
-    chosen = questions.filter((q) => idSet.has(q.id));
-  } else {
-    chosen = questions.filter((q) => {
-      if (config.subject && config.subject !== 'ALL' && q.subject !== config.subject) return false;
-      if (config.topic && config.topic !== 'ALL' && q.topic !== config.topic) return false;
-      if (config.type && config.type !== 'MIXED' && q.type !== config.type) return false;
-      return true;
-    });
-    chosen = shuffle(chosen);
-    const limit = Math.max(1, Math.min(Number(config.count) || chosen.length, chosen.length));
-    chosen = chosen.slice(0, limit);
+function createQuizOperations(storage: QuizStorage, ensureSeeded: () => Question[]) {
+  const { readStorage, writeStorage, removeStorage } = storage;
+
+  async function startQuiz(config: {
+    questionIds?: string[];
+    subject?: string;
+    topic?: string;
+    type?: QuestionFilterType;
+    count?: number;
+    label?: string;
+    secondsPerQuestion?: 90 | 120 | 180;
+  }): Promise<QuizSession> {
+    await delay(110);
+    const questions = ensureSeeded();
+    let chosen: Question[];
+
+    if (Array.isArray(config.questionIds) && config.questionIds.length > 0) {
+      const idSet = new Set(config.questionIds);
+      chosen = questions.filter((q) => idSet.has(q.id));
+    } else {
+      chosen = questions.filter((q) => {
+        if (config.subject && config.subject !== 'ALL' && q.subject !== config.subject) return false;
+        if (config.topic && config.topic !== 'ALL' && q.topic !== config.topic) return false;
+        if (config.type && config.type !== 'MIXED' && q.type !== config.type) return false;
+        return true;
+      });
+      chosen = shuffle(chosen);
+      const limit = Math.max(1, Math.min(Number(config.count) || chosen.length, chosen.length));
+      chosen = chosen.slice(0, limit);
+    }
+
+    if (chosen.length === 0) {
+      throw new Error('No questions match those quiz settings.');
+    }
+
+    const now = Date.now();
+    const session: QuizSession = {
+      id: `quiz-${now}`,
+      config: {
+        subject: config.subject || 'ALL',
+        topic: config.topic || 'ALL',
+        type: config.type || 'MIXED',
+        count: chosen.length,
+        label: config.label || 'Practice session',
+        secondsPerQuestion: config.secondsPerQuestion === 120 || config.secondsPerQuestion === 180
+          ? config.secondsPerQuestion
+          : 90,
+      },
+      questionIds: chosen.map((q) => q.id),
+      currentIndex: 0,
+      answers: {},
+      questionElapsedSeconds: {},
+      startedAt: now,
+      lastSavedAt: now,
+      completedAt: null,
+      elapsedSeconds: 0,
+    };
+
+    writeStorage(STORAGE_KEYS.activeQuiz, session);
+    return clone(session);
   }
 
-  if (chosen.length === 0) {
-    throw new Error('No questions match those quiz settings.');
+  function saveQuestionElapsedSync(questionId: string, elapsedSeconds: number): QuizSession | null {
+    const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
+    if (!session || !session.questionIds.includes(questionId)) return null;
+    session.questionElapsedSeconds = session.questionElapsedSeconds || {};
+    const safeSeconds = Math.max(0, Math.floor(Number(elapsedSeconds) || 0));
+    session.questionElapsedSeconds[questionId] = safeSeconds;
+    if (session.answers[questionId]?.submitted) {
+      session.answers[questionId].elapsedSeconds = safeSeconds;
+    }
+    session.lastSavedAt = Date.now();
+    writeStorage(STORAGE_KEYS.activeQuiz, session);
+    return clone(session);
   }
 
-  const now = Date.now();
-  const session: QuizSession = {
-    id: `quiz-${now}`,
-    config: {
-      subject: config.subject || 'ALL',
-      topic: config.topic || 'ALL',
-      type: config.type || 'MIXED',
-      count: chosen.length,
-      label: config.label || 'Practice session',
-      secondsPerQuestion: config.secondsPerQuestion === 120 || config.secondsPerQuestion === 180
-        ? config.secondsPerQuestion
-        : 90,
-    },
-    questionIds: chosen.map((q) => q.id),
-    currentIndex: 0,
-    answers: {},
-    questionElapsedSeconds: {},
-    startedAt: now,
-    lastSavedAt: now,
-    completedAt: null,
-    elapsedSeconds: 0,
-  };
-
-  writeStorage(STORAGE_KEYS.activeQuiz, session);
-  return clone(session);
-}
-
-export function saveQuestionElapsedSync(questionId: string, elapsedSeconds: number): QuizSession | null {
-  const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
-  if (!session || !session.questionIds.includes(questionId)) return null;
-  session.questionElapsedSeconds = session.questionElapsedSeconds || {};
-  const safeSeconds = Math.max(0, Math.floor(Number(elapsedSeconds) || 0));
-  session.questionElapsedSeconds[questionId] = safeSeconds;
-  if (session.answers[questionId]?.submitted) {
-    session.answers[questionId].elapsedSeconds = safeSeconds;
+  async function getUnfinishedQuiz(): Promise<UnfinishedQuizSummary | null> {
+    await delay(40);
+    if (getUrlStateOverride() === 'empty' || getUrlStateOverride() === 'dashboard-no-answers') return null;
+    const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
+    return buildUnfinishedQuizSummary(session);
   }
-  session.lastSavedAt = Date.now();
-  writeStorage(STORAGE_KEYS.activeQuiz, session);
-  return clone(session);
-}
 
-export async function getUnfinishedQuiz(): Promise<UnfinishedQuizSummary | null> {
-  await delay(40);
-  if (getUrlStateOverride() === 'empty' || getUrlStateOverride() === 'dashboard-no-answers') return null;
-  const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
-  return buildUnfinishedQuizSummary(session);
-}
-
-export function saveQuizPositionSync(currentIndex: number): QuizSession | null {
-  const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
-  if (!session || !Array.isArray(session.questionIds) || session.questionIds.length === 0) {
-    return null;
-  }
-  const safeIdx = Math.max(0, Math.min(Number(currentIndex) || 0, session.questionIds.length - 1));
-  session.currentIndex = safeIdx;
-  session.lastSavedAt = Date.now();
-  writeStorage(STORAGE_KEYS.activeQuiz, session);
-  return clone(session);
-}
-
-export async function saveQuizPosition(currentIndex: number): Promise<QuizSession | null> {
-  await delay(30);
-  return saveQuizPositionSync(currentIndex);
-}
-
-export async function getActiveQuiz(): Promise<ActiveQuizPayload | null> {
-  await maybeInjectErrorOrDelay(110);
-  if (getUrlStateOverride() === 'empty') return null;
-  const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
-  if (!session || !Array.isArray(session.questionIds) || session.questionIds.length === 0) {
-    return null;
-  }
-  const allQs = ensureSeeded();
-  const byId = new Map(allQs.map((q) => [q.id, q]));
-  const questions = session.questionIds
-    .map((id) => byId.get(id))
-    .filter((q): q is Question => Boolean(q));
-  if (questions.length === 0) return null;
-
-  const resumeIdx = getFirstUnansweredIndex(session);
-  const safeIdx = Math.max(0, Math.min(resumeIdx, questions.length - 1));
-  if (session.currentIndex !== safeIdx) {
+  function saveQuizPositionSync(currentIndex: number): QuizSession | null {
+    const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
+    if (!session || !Array.isArray(session.questionIds) || session.questionIds.length === 0) {
+      return null;
+    }
+    const safeIdx = Math.max(0, Math.min(Number(currentIndex) || 0, session.questionIds.length - 1));
     session.currentIndex = safeIdx;
     session.lastSavedAt = Date.now();
     writeStorage(STORAGE_KEYS.activeQuiz, session);
+    return clone(session);
   }
 
-  const reports = readStorage<QuestionReport[]>(STORAGE_KEYS.reports, []);
-  const reportedMap: Record<string, QuestionReport> = {};
-  for (const r of reports) {
-    reportedMap[r.questionId] = r;
+  async function saveQuizPosition(currentIndex: number): Promise<QuizSession | null> {
+    await delay(30);
+    return saveQuizPositionSync(currentIndex);
   }
 
-  return {
-    session: clone(session),
-    questions: clone(questions),
-    reportedMap,
-  };
-}
+  async function getActiveQuiz(): Promise<ActiveQuizPayload | null> {
+    await maybeInjectErrorOrDelay(110);
+    if (getUrlStateOverride() === 'empty') return null;
+    const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
+    if (!session || !Array.isArray(session.questionIds) || session.questionIds.length === 0) {
+      return null;
+    }
+    const allQs = ensureSeeded();
+    const byId = new Map(allQs.map((q) => [q.id, q]));
+    const questions = session.questionIds
+      .map((id) => byId.get(id))
+      .filter((q): q is Question => Boolean(q));
+    if (questions.length === 0) return null;
 
-export async function submitAnswer(
-  questionId: string,
-  selectedIndexes: number[],
-  currentIndex?: number,
-  elapsedSeconds = 0,
-): Promise<GradedResult> {
-  await delay(80);
-  const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
-  if (!session) throw new Error('Active quiz session not found.');
+    const resumeIdx = getFirstUnansweredIndex(session);
+    const safeIdx = Math.max(0, Math.min(resumeIdx, questions.length - 1));
+    if (session.currentIndex !== safeIdx) {
+      session.currentIndex = safeIdx;
+      session.lastSavedAt = Date.now();
+      writeStorage(STORAGE_KEYS.activeQuiz, session);
+    }
 
-  const questions = ensureSeeded();
-  const question = questions.find((q) => q.id === questionId);
-  if (!question) throw new Error('Question not found.');
+    const reports = readStorage<QuestionReport[]>(STORAGE_KEYS.reports, []);
+    const reportedMap: Record<string, QuestionReport> = {};
+    for (const r of reports) {
+      reportedMap[r.questionId] = r;
+    }
 
-  const cleanSelected = normalizeIndexes(selectedIndexes);
-  const isCorrect = sameIndexSet(cleanSelected, question.correct);
-  const now = Date.now();
-
-  session.answers[questionId] = {
-    selected: cleanSelected,
-    submitted: true,
-    skipped: false,
-    correct: isCorrect,
-    answeredAt: now,
-    elapsedSeconds: Math.max(0, Math.floor(elapsedSeconds)),
-  };
-  session.questionElapsedSeconds = { ...(session.questionElapsedSeconds || {}), [questionId]: Math.max(0, Math.floor(elapsedSeconds)) };
-  if (typeof currentIndex === 'number' && !Number.isNaN(currentIndex)) {
-    session.currentIndex = Math.max(0, Math.min(currentIndex, session.questionIds.length - 1));
-  } else {
-    const qPos = session.questionIds.indexOf(questionId);
-    if (qPos >= 0) session.currentIndex = qPos;
+    return {
+      session: clone(session),
+      questions: clone(questions),
+      reportedMap,
+    };
   }
-  session.lastSavedAt = now;
-  writeStorage(STORAGE_KEYS.activeQuiz, session);
 
-  const attempts = readStorage<Attempt[]>(STORAGE_KEYS.attempts, []);
-  attempts.push({
-    questionId: question.id,
-    subject: question.subject,
-    topic: question.topic,
-    type: question.type,
-    selected: cleanSelected,
-    correct: isCorrect,
-    skipped: false,
-    timestamp: now,
-  });
-  writeStorage(STORAGE_KEYS.attempts, attempts);
+  async function submitAnswer(
+    questionId: string,
+    selectedIndexes: number[],
+    currentIndex?: number,
+    elapsedSeconds = 0,
+  ): Promise<GradedResult> {
+    await delay(80);
+    const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
+    if (!session) throw new Error('Active quiz session not found.');
 
-  return {
-    questionId,
-    selected: cleanSelected,
-    correctIndexes: question.correct.slice(),
-    isCorrect,
-    explanation: question.explanation,
-    sourceHint: question.sourceHint,
-  };
-}
+    const questions = ensureSeeded();
+    const question = questions.find((q) => q.id === questionId);
+    if (!question) throw new Error('Question not found.');
 
-export async function skipQuestion(questionId: string, elapsedSeconds = 0): Promise<QuizSession> {
-  await delay(50);
-  const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
-  if (!session) throw new Error('Active quiz session not found.');
+    const cleanSelected = normalizeIndexes(selectedIndexes);
+    const isCorrect = sameIndexSet(cleanSelected, question.correct);
+    const now = Date.now();
 
-  session.answers[questionId] = {
-    selected: [],
-    submitted: true,
-    skipped: true,
-    correct: false,
-    answeredAt: Date.now(),
-    elapsedSeconds: Math.max(0, Math.floor(elapsedSeconds)),
-  };
-  session.questionElapsedSeconds = { ...(session.questionElapsedSeconds || {}), [questionId]: Math.max(0, Math.floor(elapsedSeconds)) };
-  if (session.currentIndex < session.questionIds.length - 1) {
-    session.currentIndex += 1;
+    session.answers[questionId] = {
+      selected: cleanSelected,
+      submitted: true,
+      skipped: false,
+      correct: isCorrect,
+      answeredAt: now,
+      elapsedSeconds: Math.max(0, Math.floor(elapsedSeconds)),
+    };
+    session.questionElapsedSeconds = { ...(session.questionElapsedSeconds || {}), [questionId]: Math.max(0, Math.floor(elapsedSeconds)) };
+    if (typeof currentIndex === 'number' && !Number.isNaN(currentIndex)) {
+      session.currentIndex = Math.max(0, Math.min(currentIndex, session.questionIds.length - 1));
+    } else {
+      const qPos = session.questionIds.indexOf(questionId);
+      if (qPos >= 0) session.currentIndex = qPos;
+    }
+    session.lastSavedAt = now;
+    writeStorage(STORAGE_KEYS.activeQuiz, session);
+
+    const attempts = readStorage<Attempt[]>(STORAGE_KEYS.attempts, []);
+    attempts.push({
+      questionId: question.id,
+      subject: question.subject,
+      topic: question.topic,
+      type: question.type,
+      selected: cleanSelected,
+      correct: isCorrect,
+      skipped: false,
+      timestamp: now,
+    });
+    writeStorage(STORAGE_KEYS.attempts, attempts);
+
+    return {
+      questionId,
+      selected: cleanSelected,
+      correctIndexes: question.correct.slice(),
+      isCorrect,
+      explanation: question.explanation,
+      sourceHint: question.sourceHint,
+    };
   }
-  session.lastSavedAt = Date.now();
-  writeStorage(STORAGE_KEYS.activeQuiz, session);
-  return clone(session);
-}
 
-export async function advanceQuiz(): Promise<{ done: boolean; session: QuizSession } | null> {
-  const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
-  if (!session) return null;
-  if (session.currentIndex < session.questionIds.length - 1) {
-    session.currentIndex += 1;
+  async function skipQuestion(questionId: string, elapsedSeconds = 0): Promise<QuizSession> {
+    await delay(50);
+    const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
+    if (!session) throw new Error('Active quiz session not found.');
+
+    session.answers[questionId] = {
+      selected: [],
+      submitted: true,
+      skipped: true,
+      correct: false,
+      answeredAt: Date.now(),
+      elapsedSeconds: Math.max(0, Math.floor(elapsedSeconds)),
+    };
+    session.questionElapsedSeconds = { ...(session.questionElapsedSeconds || {}), [questionId]: Math.max(0, Math.floor(elapsedSeconds)) };
+    if (session.currentIndex < session.questionIds.length - 1) {
+      session.currentIndex += 1;
+    }
     session.lastSavedAt = Date.now();
     writeStorage(STORAGE_KEYS.activeQuiz, session);
-    return { done: false, session: clone(session) };
+    return clone(session);
   }
-  return { done: true, session: clone(session) };
-}
 
-export async function finishQuiz(): Promise<QuizResult> {
-  await delay(80);
-  const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
-  if (!session) throw new Error('No active quiz session to finish.');
+  async function advanceQuiz(): Promise<{ done: boolean; session: QuizSession } | null> {
+    const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
+    if (!session) return null;
+    if (session.currentIndex < session.questionIds.length - 1) {
+      session.currentIndex += 1;
+      session.lastSavedAt = Date.now();
+      writeStorage(STORAGE_KEYS.activeQuiz, session);
+      return { done: false, session: clone(session) };
+    }
+    return { done: true, session: clone(session) };
+  }
 
-  const allQs = ensureSeeded();
-  const byId = new Map(allQs.map((q) => [q.id, q]));
+  async function finishQuiz(): Promise<QuizResult> {
+    await delay(80);
+    const session = readStorage<QuizSession | null>(STORAGE_KEYS.activeQuiz, null);
+    if (!session) throw new Error('No active quiz session to finish.');
 
-  const items: QuizResultItem[] = session.questionIds
-    .map((id): QuizResultItem | null => {
-      const q = byId.get(id);
-      if (!q) return null;
-      const ans = session.answers[id];
-      if (!ans || !ans.submitted) {
+    const allQs = ensureSeeded();
+    const byId = new Map(allQs.map((q) => [q.id, q]));
+
+    const items: QuizResultItem[] = session.questionIds
+      .map((id): QuizResultItem | null => {
+        const q = byId.get(id);
+        if (!q) return null;
+        const ans = session.answers[id];
+        if (!ans || !ans.submitted) {
+          return {
+            question: q,
+            selected: [],
+            skipped: false,
+            untried: true,
+            correct: false,
+            elapsedSeconds: session.questionElapsedSeconds?.[id],
+          };
+        }
+        if (ans.skipped) {
+          return { question: q, selected: [], skipped: true, untried: false, correct: false, elapsedSeconds: ans.elapsedSeconds };
+        }
         return {
           question: q,
-          selected: [],
+          selected: ans.selected || [],
           skipped: false,
-          untried: true,
-          correct: false,
-          elapsedSeconds: session.questionElapsedSeconds?.[id],
+          untried: false,
+          correct: !!ans.correct,
+          elapsedSeconds: ans.elapsedSeconds,
         };
-      }
-      if (ans.skipped) {
-        return { question: q, selected: [], skipped: true, untried: false, correct: false, elapsedSeconds: ans.elapsedSeconds };
-      }
-      return {
-        question: q,
-        selected: ans.selected || [],
-        skipped: false,
-        untried: false,
-        correct: !!ans.correct,
-        elapsedSeconds: ans.elapsedSeconds,
-      };
-    })
-    .filter((item): item is QuizResultItem => item !== null);
+      })
+      .filter((item): item is QuizResultItem => item !== null);
 
-  const correctCount = items.filter((it) => !it.untried && !it.skipped && it.correct).length;
-  const wrongCount = items.filter((it) => !it.untried && !it.skipped && !it.correct).length;
-  const skippedCount = items.filter((it) => it.skipped).length;
-  const untriedCount = items.filter((it) => it.untried).length;
-  const answeredCount = correctCount + wrongCount;
-  const elapsedSeconds = Math.max(1, Math.round((Date.now() - session.startedAt) / 1000));
+    const correctCount = items.filter((it) => !it.untried && !it.skipped && it.correct).length;
+    const wrongCount = items.filter((it) => !it.untried && !it.skipped && !it.correct).length;
+    const skippedCount = items.filter((it) => it.skipped).length;
+    const untriedCount = items.filter((it) => it.untried).length;
+    const answeredCount = correctCount + wrongCount;
+    const elapsedSeconds = Math.max(1, Math.round((Date.now() - session.startedAt) / 1000));
 
-  const result: QuizResult = {
-    id: session.id,
-    config: session.config,
-    total: items.length,
-    answeredCount,
-    correctCount,
-    wrongCount,
-    skippedCount,
-    untriedCount,
-    endedEarly: untriedCount > 0,
-    accuracy: answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : null,
-    elapsedSeconds,
-    completedAt: new Date().toISOString(),
-    items,
-  };
+    const result: QuizResult = {
+      id: session.id,
+      config: session.config,
+      total: items.length,
+      answeredCount,
+      correctCount,
+      wrongCount,
+      skippedCount,
+      untriedCount,
+      endedEarly: untriedCount > 0,
+      accuracy: answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : null,
+      elapsedSeconds,
+      completedAt: new Date().toISOString(),
+      items,
+    };
 
-  writeStorage(STORAGE_KEYS.lastResult, result);
-  removeStorage(STORAGE_KEYS.activeQuiz);
-  return clone(result);
-}
-
-export async function getLastResult(): Promise<QuizResult | null> {
-  await maybeInjectErrorOrDelay(120);
-  if (getUrlStateOverride() === 'empty') return null;
-  const result = readStorage<QuizResult | null>(STORAGE_KEYS.lastResult, null);
-  return result ? clone(result) : null;
-}
-
-export async function reportQuestion(questionId: string, reason: string): Promise<QuestionReport> {
-  await delay(100);
-  const reports = readStorage<QuestionReport[]>(STORAGE_KEYS.reports, []);
-  const entry: QuestionReport = {
-    questionId,
-    reason: (reason || 'Flagged for review').trim(),
-    createdAt: new Date().toISOString(),
-  };
-  const existingIndex = reports.findIndex((r) => r.questionId === questionId);
-  if (existingIndex >= 0) {
-    reports[existingIndex] = entry;
-  } else {
-    reports.push(entry);
+    writeStorage(STORAGE_KEYS.lastResult, result);
+    removeStorage(STORAGE_KEYS.activeQuiz);
+    return clone(result);
   }
-  writeStorage(STORAGE_KEYS.reports, reports);
-  return clone(entry);
+
+  async function getLastResult(): Promise<QuizResult | null> {
+    await maybeInjectErrorOrDelay(120);
+    if (getUrlStateOverride() === 'empty') return null;
+    const result = readStorage<QuizResult | null>(STORAGE_KEYS.lastResult, null);
+    return result ? clone(result) : null;
+  }
+
+  async function reportQuestion(questionId: string, reason: string): Promise<QuestionReport> {
+    await delay(100);
+    const reports = readStorage<QuestionReport[]>(STORAGE_KEYS.reports, []);
+    const entry: QuestionReport = {
+      questionId,
+      reason: (reason || 'Flagged for review').trim(),
+      createdAt: new Date().toISOString(),
+    };
+    const existingIndex = reports.findIndex((r) => r.questionId === questionId);
+    if (existingIndex >= 0) {
+      reports[existingIndex] = entry;
+    } else {
+      reports.push(entry);
+    }
+    writeStorage(STORAGE_KEYS.reports, reports);
+    return clone(entry);
+  }
+
+  async function getReports(): Promise<QuestionReport[]> {
+    await delay(40);
+    return clone(readStorage<QuestionReport[]>(STORAGE_KEYS.reports, []));
+  }
+
+  return { startQuiz, saveQuestionElapsedSync, getUnfinishedQuiz, saveQuizPositionSync, saveQuizPosition, getActiveQuiz, submitAnswer, skipQuestion, advanceQuiz, finishQuiz, getLastResult, reportQuestion, getReports };
 }
 
-export async function getReports(): Promise<QuestionReport[]> {
-  await delay(40);
-  return clone(readStorage<QuestionReport[]>(STORAGE_KEYS.reports, []));
+export const { startQuiz, saveQuestionElapsedSync, getUnfinishedQuiz, saveQuizPositionSync, saveQuizPosition, getActiveQuiz, submitAnswer, skipQuestion, advanceQuiz, finishQuiz, getLastResult, reportQuestion, getReports } =
+  createQuizOperations({ readStorage, writeStorage, removeStorage }, ensureSeeded);
+
+// Demo sessions never read or write the app's saved questions, attempts or quiz.
+export function createDemoQuizApi() {
+  const values = new Map<string, unknown>();
+  const storage: QuizStorage = {
+    readStorage: <T>(key: string, fallback: T): T =>
+      values.has(key) ? clone(values.get(key) as T) : fallback,
+    writeStorage: <T>(key: string, value: T) => { values.set(key, clone(value)); },
+    removeStorage: (key: string) => { values.delete(key); },
+  };
+  const questions = SEED_QUESTIONS.map((q) => ({ ...q, marks: q.marks ?? 1 }));
+  const operations = createQuizOperations(storage, () => clone(questions));
+  return {
+    ...operations,
+    resetDemo: () => { values.clear(); },
+    async getQuestions(filters?: { subject?: string; topic?: string; type?: QuestionFilterType }) {
+      return clone(questions.filter((q) =>
+        (!filters?.subject || filters.subject === 'ALL' || q.subject === filters.subject) &&
+        (!filters?.topic || filters.topic === 'ALL' || q.topic === filters.topic) &&
+        (!filters?.type || filters.type === 'MIXED' || q.type === filters.type)));
+    },
+    async getSubjects(): Promise<SubjectsResponse> {
+      const attempts = storage.readStorage<Attempt[]>(STORAGE_KEYS.attempts, []);
+      const stats = computeAccuracyStats(attempts);
+      return {
+        subjects: SUBJECT_CATALOG.map((subject) => {
+          const qs = questions.filter((q) => q.subject === subject.code);
+          const sub = computeAccuracyStats(attempts.filter((a) => a.subject === subject.code));
+          return {
+            ...subject, questionCount: qs.length, topicCount: new Set(qs.map((q) => q.topic)).size,
+            mcqCount: qs.filter((q) => q.type === 'MCQ').length,
+            msqCount: qs.filter((q) => q.type === 'MSQ').length,
+            answered: sub.answered, correct: sub.correct, accuracy: sub.accuracy,
+          };
+        }),
+        overall: { questionCount: questions.length, answered: stats.answered, correct: stats.correct,
+          accuracy: stats.accuracy, uploadsCount: 0, reportsCount: storage.readStorage<QuestionReport[]>(STORAGE_KEYS.reports, []).length },
+        weakestTopic: getWeakestTopicInternal(attempts),
+      };
+    },
+    async getUnseenQuestionIds() {
+      const attempts = storage.readStorage<Attempt[]>(STORAGE_KEYS.attempts, []);
+      const seen = new Set(attempts.filter((a) => !a.skipped).map((a) => a.questionId));
+      return questions.filter((q) => !seen.has(q.id)).map((q) => q.id);
+    },
+  };
 }
 
 export async function getDashboardData(): Promise<DashboardData> {

@@ -1,9 +1,22 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem('byterecall_theme_v1');
+          if (theme === 'light' || theme === 'dark') {
+            document.documentElement.setAttribute('data-theme', theme);
+          }
+        } catch (e) {}
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>bitsNbits | GATE CSE Practice Dashboard</title>
+    <title>Sign in | bitsNbits</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="description" content="Daily GATE CSE practice goal, streak, compact activity grid, accuracy trend, subject accuracy, and weakest topics." />
     <meta property="og:title" content="bitsNbits" />
     <meta property="og:description" content="Daily GATE CSE practice goal, streak, compact activity grid, accuracy trend, subject accuracy, and weakest topics." />
@@ -12,9 +25,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet" />
-    <script>
-      (function(){try{var t=localStorage.getItem('byterecall_theme_v1');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();
-    </script>
   </head>
   <body>
     <div id="root"></div>

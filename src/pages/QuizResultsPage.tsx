@@ -1,7 +1,8 @@
+import { useQuizMode } from '../hooks/useQuizMode';
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useDemoAccess } from '../hooks/useDemoAccess';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { getLastResult, startQuiz } from '../api';
 import { getUrlStateOverride } from '../api/client';
 import { Layout } from '../components/Layout';
 import { Illustration } from '../components/Illustration';
@@ -19,6 +20,9 @@ import { DISCLOSURE_INSTANT_VARIANTS, DISCLOSURE_TRANSITION_VARIANTS } from '../
 type ReviewFilter = 'WRONG' | 'SKIPPED' | 'ALL';
 
 export function QuizResultsPage() {
+  const { api: { getLastResult, startQuiz }, base, isDemo, resetDemo } = useQuizMode();
+  const { endDemo } = useDemoAccess();
+  const replaceNavigate = useNavigate();
   useDocumentTitle('Results | bitsNbits');
   const reduceMotion = useReducedMotion();
   const navigate = usePageNavigate();
@@ -28,6 +32,7 @@ export function QuizResultsPage() {
   const [error, setError] = useState<string | null>(null);
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('WRONG');
   const [retrying, setRetrying] = useState(false);
+  const [leavingDemo, setLeavingDemo] = useState(false);
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
   const [pendingReviewId, setPendingReviewId] = useState<string | null>(null);
 
@@ -87,9 +92,21 @@ export function QuizResultsPage() {
         type: 'MIXED',
         label: 'Retry wrong answers',
       });
-      navigate('/quiz/session');
+      navigate(`${base}/session`);
     } catch {
       setRetrying(false);
+    }
+  };
+
+  const handleDemoExit = (end: boolean) => {
+    if (!resetDemo || leavingDemo) return;
+    setLeavingDemo(true);
+    resetDemo();
+    if (end) {
+      endDemo();
+      replaceNavigate('/login', { replace: true });
+    } else {
+      navigate(base, { replace: true });
     }
   };
 
@@ -103,7 +120,7 @@ export function QuizResultsPage() {
       <EmptyState
         title="No completed quiz yet"
         copy="Finish a practice session to see your score, outcome grid, and wrong-answer review."
-        to="/quiz"
+        to={base}
         ctaLabel="Start a quiz"
         secondaryTo="/"
         secondaryLabel="Back to Home"
@@ -266,22 +283,33 @@ export function QuizResultsPage() {
             {wrongIds.length > 0 && (
               <button
                 type="button"
-                className="btn btn-primary"
-                disabled={retrying}
+                className={`btn ${isDemo ? 'btn-secondary' : 'btn-primary'}`}
+                disabled={retrying || leavingDemo}
                 onClick={handleRetryWrong}
               >
                 {retrying ? 'Preparing…' : `Retry wrong answers (${wrongIds.length})`}
               </button>
             )}
-            <Link
-              className={`btn ${wrongIds.length === 0 ? 'btn-primary' : 'btn-secondary'}`}
-              to="/quiz"
-            >
-              New quiz
-            </Link>
-            <Link className="btn btn-secondary" to="/progress">
+            {isDemo ? (
+              <>
+                <button type="button" className="btn btn-primary" disabled={leavingDemo || retrying} onClick={() => handleDemoExit(false)}>
+                  Retry demo
+                </button>
+                <button type="button" className="btn btn-secondary" disabled={leavingDemo || retrying} onClick={() => handleDemoExit(true)}>
+                  End demo
+                </button>
+              </>
+            ) : (
+              <Link
+                className={`btn ${wrongIds.length === 0 ? 'btn-primary' : 'btn-secondary'}`}
+                to={base}
+              >
+                New quiz
+              </Link>
+            )}
+            {!isDemo && <Link className="btn btn-secondary" to="/progress">
               View progress
-            </Link>
+            </Link>}
           </div>
         </section>
 
@@ -436,11 +464,16 @@ export function QuizResultsPage() {
     );
   }
 
+  // Demo data is memory-only. Old history entries cannot reopen a cleared result.
+  if (isDemo && !loading && !error && !result) return <Navigate to="/login" replace />;
+
   return (
     <Layout
+      hideNav={isDemo}
+      minimalFooter={isDemo}
       footerLinks={[
         { label: 'Home', to: '/' },
-        { label: 'Quiz setup', to: '/quiz' },
+        { label: 'Quiz setup', to: base },
         { label: 'Progress', to: '/progress' },
       ]}
     >

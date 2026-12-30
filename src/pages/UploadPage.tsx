@@ -112,7 +112,7 @@ function SelectionArrow({ formRef, fromSelector, toSelector, active, revision }:
 }
 
 export function UploadPage() {
-  useDocumentTitle('Upload Notes | bitsNbits');
+  useDocumentTitle('Upload notes | bitsNbits');
   const [searchParams, setSearchParams] = useSearchParams();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);

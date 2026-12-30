@@ -23,6 +23,6 @@ The Zustand skill is named `zustand-state` locally. Skill availability does not 
 
 - Preserve routing, data, API files, scoring, storage and behavior. Never call an AI API from the frontend.
 - Keep React, TypeScript and Vite. The requested target stack is recorded in the brief. Several packages are absent from the current project, so do not introduce them during the UI-only pass without approval.
-- Keep the existing theme reveal, keyboard behavior and accessibility features.
+- Keep theme switching, keyboard behavior and accessibility features.
 - Start with the audit and design proposal. Wait for approval before implementation. Show Home and Quiz for review before applying the style to other screens.
 - Verify builds and report failures honestly. Work on a new branch and commit each approved stage when a Git repository is available.

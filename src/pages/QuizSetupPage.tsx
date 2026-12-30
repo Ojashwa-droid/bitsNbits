@@ -1,6 +1,6 @@
+import { useQuizMode } from '../hooks/useQuizMode';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { finishQuiz, getQuestions, getSubjects, getUnfinishedQuiz, getUnseenQuestionIds, startQuiz } from '../api';
 import { getUrlStateOverride } from '../api/client';
 import { Layout } from '../components/Layout';
 import { Illustration } from '../components/Illustration';
@@ -21,7 +21,8 @@ function hasQuizTourChoice(): boolean {
 }
 
 export function QuizSetupPage() {
-  useDocumentTitle('Quiz Setup | bitsNbits');
+  const { api: { getSubjects, getQuestions, getUnfinishedQuiz, getUnseenQuestionIds, startQuiz, finishQuiz }, base, isDemo } = useQuizMode();
+  useDocumentTitle('Quiz | bitsNbits');
   const navigate = usePageNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -150,7 +151,7 @@ export function QuizSetupPage() {
     setIsEndingQuiz(true);
     try {
       await finishQuiz();
-      navigate('/quiz/results');
+      navigate(`${base}/results`);
     } catch {
       setIsEndingQuiz(false);
       setUnfinishedQuiz(null);
@@ -175,7 +176,7 @@ export function QuizSetupPage() {
       if (withTour) params.set('tour', '1');
       params.set('transition', 'quiz-start-motion');
       const query = params.toString();
-      navigate(`/quiz/session${query ? `?${query}` : ''}`);
+      navigate(`${base}/session${query ? `?${query}` : ''}`);
     } catch (err) {
       setStartError(err instanceof Error ? err.message : 'Unable to start quiz.');
       setStarting(false);
@@ -227,6 +228,8 @@ export function QuizSetupPage() {
 
   return (
     <Layout
+      hideNav={isDemo}
+      minimalFooter={isDemo}
       footerLinks={[
         { label: 'Home', to: '/' },
         { label: 'Upload', to: '/upload' },
@@ -257,8 +260,8 @@ export function QuizSetupPage() {
           illustration="missing-piece"
           title="Question bank is empty"
           copy="Upload study notes first to generate MCQ and MSQ questions before starting a quiz."
-          to="/upload"
-          ctaLabel="Upload notes"
+          to={isDemo ? base : "/upload"}
+          ctaLabel={isDemo ? "Back to setup" : "Upload notes"}
           secondaryTo="/"
           secondaryLabel="Back to Home"
         />
@@ -273,11 +276,11 @@ export function QuizSetupPage() {
                 </div>
               </div>
               <div className="home-resume-actions">
-                <Link className="btn btn-primary btn-sm" to="/quiz/session">
+                <Link className="btn btn-primary btn-sm" to={`${base}/session`}>
                   Resume quiz (question {unfinishedQuiz.currentQuestionNumber} of {unfinishedQuiz.total})
                 </Link>
                 {tourChoiceExists && (
-                  <Link className="btn btn-secondary btn-sm" to="/quiz/session?tour=1">
+                  <Link className="btn btn-secondary btn-sm" to={`${base}/session?tour=1`}>
                     Replay tour
                   </Link>
                 )}
@@ -405,12 +408,12 @@ export function QuizSetupPage() {
                       : `${subject} currently has 0 questions for this filter.`}
                   </p>
                   <div className="btn-row">
-                    <Link
+                    {!isDemo && <Link
                       className="btn btn-secondary btn-sm"
                       to={`/upload?subject=${encodeURIComponent(subject)}`}
                     >
                       Upload {subject} notes
-                    </Link>
+                    </Link>}
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm"

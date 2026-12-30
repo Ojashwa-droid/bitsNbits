@@ -7,6 +7,7 @@ import { AuthProvider } from './hooks/useAuth';
 import { MOTION_DEFAULT_TRANSITION } from './motion/config';
 import './styles/app.css';
 import './styles/buttons.css';
+import './styles/home-redesign.css';
 
 const router = createBrowserRouter([{ path: '*', element: <App /> }]);
 

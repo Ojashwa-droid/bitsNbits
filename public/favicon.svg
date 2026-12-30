@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18">
+  <style>
+    .ink { fill: #0f0d17; }
+    .outline { stroke: #0f0d17; }
+    @media (prefers-color-scheme: dark) {
+      .ink { fill: #eceaf4; }
+      .outline { stroke: #eceaf4; }
+    }
+  </style>
+  <rect x="1" y="1" width="7" height="7" fill="#6b4ef6" />
+  <rect class="ink" x="10" y="1" width="7" height="7" />
+  <rect class="outline" x="1" y="10" width="7" height="7" fill="none" stroke-width="1.5" />
+  <rect x="10" y="10" width="7" height="7" fill="#6b4ef6" opacity="0.45" />
+</svg>

@@ -1,18 +1,8 @@
+import { useQuizMode } from '../hooks/useQuizMode';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Driver } from 'driver.js';
-import {
-  advanceQuiz,
-  finishQuiz,
-  getActiveQuiz,
-  reportQuestion,
-  saveQuestionElapsedSync,
-  saveQuizPosition,
-  saveQuizPositionSync,
-  skipQuestion,
-  submitAnswer,
-} from '../api';
 import { getUrlStateOverride } from '../api/client';
 import { Dialog } from '../components/Dialog';
 import { Layout } from '../components/Layout';
@@ -52,6 +42,7 @@ function saveQuizTourChoice(choice: 'skipped' | 'completed') {
 }
 
 export function QuizSessionPage() {
+  const { api: { advanceQuiz, finishQuiz, getActiveQuiz, reportQuestion, saveQuestionElapsedSync, saveQuizPosition, saveQuizPositionSync, skipQuestion, submitAnswer }, base, isDemo } = useQuizMode();
   useDocumentTitle('Quiz | bitsNbits');
   const navigate = usePageNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -78,6 +69,7 @@ export function QuizSessionPage() {
   const [tourStage, setTourStage] = useState<QuizTourStage>(() => {
     const initialParams = new URLSearchParams(window.location.search);
     if (initialParams.get('transition')?.startsWith('quiz-start-')) return 'transition';
+    if (isDemo) return 'prompt';
     if (initialParams.get('tour') === '1') return 'tour';
     return hasQuizTourChoice() ? 'closed' : 'prompt';
   });
@@ -177,7 +169,7 @@ export function QuizSessionPage() {
     const completeTransition = () => {
       params.delete('transition');
       setSearchParams(params, { replace: true });
-      setTourStage(params.get('tour') === '1' ? 'tour' : hasQuizTourChoice() ? 'closed' : 'prompt');
+      setTourStage(isDemo ? 'prompt' : params.get('tour') === '1' ? 'tour' : hasQuizTourChoice() ? 'closed' : 'prompt');
     };
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reducedMotion) {
@@ -186,7 +178,7 @@ export function QuizSessionPage() {
     }
     const timeout = window.setTimeout(completeTransition, MOTION_DURATIONS.pageEnter * 1000);
     return () => window.clearTimeout(timeout);
-  }, [tourStage, setSearchParams]);
+  }, [tourStage, setSearchParams, isDemo]);
 
   useEffect(() => {
     if (tourStage !== 'closed' || searchParams.get('tour') !== '1') return;
@@ -216,10 +208,10 @@ export function QuizSessionPage() {
   const recordTourChoice = useCallback((choice: 'skipped' | 'completed') => {
     if (tourChoiceRecordedRef.current) return;
     tourChoiceRecordedRef.current = true;
-    saveQuizTourChoice(choice);
+    if (!isDemo) saveQuizTourChoice(choice);
     driverRef.current?.destroy();
     setTourStage('closed');
-  }, []);
+  }, [isDemo]);
 
   useEffect(() => {
     if (tourStage !== 'tour' || loading || !currentQuestion || visibleQuestionId !== currentQuestion.id) return;
@@ -288,7 +280,7 @@ export function QuizSessionPage() {
         if (tourChoiceRecordedRef.current) return;
         const choice = options.reason === 'done' ? 'completed' : 'skipped';
         tourChoiceRecordedRef.current = true;
-        saveQuizTourChoice(choice);
+        if (!isDemo) saveQuizTourChoice(choice);
         setTourStage('closed');
       },
       });
@@ -311,7 +303,7 @@ export function QuizSessionPage() {
       }
       if (driverRef.current === tour) driverRef.current = null;
     };
-  }, [tourStage, loading, currentQuestion?.id, visibleQuestionId, recordTourChoice]);
+  }, [tourStage, loading, currentQuestion?.id, visibleQuestionId, recordTourChoice, isDemo]);
 
   // Each unanswered question counts up independently. Answered questions stay frozen.
   useEffect(() => {
@@ -346,7 +338,7 @@ export function QuizSessionPage() {
 
   // Browser Back-button guard while quiz is active
   useEffect(() => {
-    if (!hasActiveQuiz) return;
+    if (!hasActiveQuiz || isDemo) return;
     if (!window.history.state || !window.history.state.byterecallQuizGuard) {
       try {
         window.history.pushState({ byterecallQuizGuard: true }, '', window.location.href);
@@ -357,14 +349,14 @@ export function QuizSessionPage() {
 
     const handlePopState = () => {
       if (!sessionRef.current || allowNavRef.current) return;
-      openExitDialogRef.current('/quiz', true);
+      openExitDialogRef.current(base, true);
     };
 
     window.addEventListener('popstate', handlePopState);
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [hasActiveQuiz]);
+  }, [hasActiveQuiz, isDemo]);
 
   const openExitDialog = useCallback((target: string, fromPopstate = false) => {
     if (!sessionRef.current || allowNavRef.current) {
@@ -539,7 +531,7 @@ export function QuizSessionPage() {
         await skipQuestion(currentQuestion.id, elapsedSeconds);
         await finishQuiz();
         allowNavRef.current = true;
-        navigate('/quiz/results');
+        navigate(`${base}/results`);
       } else {
         const nextSess = await skipQuestion(currentQuestion.id, elapsedSeconds);
         setSession(nextSess);
@@ -562,7 +554,7 @@ export function QuizSessionPage() {
       if (isLast) {
         await finishQuiz();
         allowNavRef.current = true;
-        navigate('/quiz/results');
+        navigate(`${base}/results`);
         return;
       }
       const adv = await advanceQuiz();
@@ -573,7 +565,7 @@ export function QuizSessionPage() {
       } else {
         await finishQuiz();
         allowNavRef.current = true;
-        navigate('/quiz/results');
+        navigate(`${base}/results`);
       }
     } catch {
       questionNavigationLockRef.current = false;
@@ -592,7 +584,7 @@ export function QuizSessionPage() {
       if (ev.key === 'Escape') {
         if (exitDialogOpen) return; // Dialog handles Escape close itself
         ev.preventDefault();
-        openExitDialog('/');
+        openExitDialog(isDemo ? '/login' : '/');
         return;
       }
       if (exitDialogOpen) return;
@@ -626,7 +618,7 @@ export function QuizSessionPage() {
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [hasActiveQuiz, tourStage, exitDialogOpen, openExitDialog, currentQuestion, graded, selected.length, handleToggleOption, handleNext, handleSubmit, toggleTimerPaused]);
+  }, [hasActiveQuiz, tourStage, exitDialogOpen, openExitDialog, currentQuestion, graded, selected.length, handleToggleOption, handleNext, handleSubmit, toggleTimerPaused, isDemo]);
 
   const handleSaveReport = async () => {
     if (!currentQuestion || savingReport) return;
@@ -672,10 +664,11 @@ export function QuizSessionPage() {
   return (
     <Layout
       hideNav
+      minimalFooter={isDemo}
       onNavigate={handleLayoutNavigate}
       footerLinks={[
         { label: 'Home', to: '/' },
-        { label: 'Quiz setup', to: '/quiz' },
+        { label: 'Quiz setup', to: base },
         { label: 'Progress', to: '/progress' },
       ]}
     >
@@ -687,9 +680,9 @@ export function QuizSessionPage() {
         <EmptyState
           title="No active quiz session"
           copy="Pick a subject, topic, and question count to start practising."
-          to="/quiz"
+          to={base}
           ctaLabel="Set up a quiz"
-          secondaryTo="/"
+          secondaryTo={isDemo ? '/home' : '/'}
           secondaryLabel="Back to Home"
         />
       ) : (
@@ -760,7 +753,7 @@ export function QuizSessionPage() {
               <button
                 type="button"
                 className="btn btn-danger btn-sm"
-                onClick={() => openExitDialog('/')}
+                onClick={() => openExitDialog(isDemo ? '/login' : '/')}
               >
                 Exit quiz
               </button>

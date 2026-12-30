@@ -7,6 +7,7 @@
   --button-primary-fg: #fff;
   --button-secondary-hover: var(--surface-alt);
   --button-duration: 160ms;
+  --button-glass-shine: linear-gradient(90deg, transparent, rgb(255 255 255 / 18%) 25%, rgb(255 255 255 / 55%) 50%, rgb(255 255 255 / 18%) 75%, transparent);
 }
 
 .btn {
@@ -168,7 +169,7 @@
   width: 42%;
   height: 170%;
   z-index: 0;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 18%) 25%, rgb(255 255 255 / 55%) 50%, rgb(255 255 255 / 18%) 75%, transparent);
+  background: var(--button-glass-shine);
   transform: translateX(-180%) skewX(-22deg);
   opacity: 0;
   pointer-events: none;

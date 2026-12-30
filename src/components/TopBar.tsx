@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react
 import { useLocation } from 'react-router-dom';
 import { PageTransitionLink as Link } from './PageTransition';
 import { ThemeSwitch } from './ThemeSwitch';
+import { useAuth } from '../hooks/useAuth';
 
 interface TopBarProps {
   minimal?: boolean;
@@ -11,6 +12,8 @@ interface TopBarProps {
 
 export function TopBar({ minimal = false, hideNav = false, onNavigate }: TopBarProps) {
   const { pathname } = useLocation();
+  const { status } = useAuth();
+  const homeTo = status === 'authenticated' ? '/' : '/home';
   const isQuizSection = pathname === '/quiz' || pathname.startsWith('/quiz/');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const mobileNavButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -29,8 +32,11 @@ export function TopBar({ minimal = false, hideNav = false, onNavigate }: TopBarP
     setMobileNavOpen(false);
   }, []);
 
-  const navItems = [
-    { label: 'Home', to: '/', active: pathname === '/' },
+  const navItems = status !== 'authenticated' ? [
+    { label: 'Home', to: '/home', active: pathname === '/home' },
+    { label: 'Sign in', to: '/login', active: pathname === '/login' },
+  ] : [
+    { label: 'Home', to: homeTo, active: pathname === '/' || pathname === '/home' },
     { label: 'Dashboard', to: '/dashboard', active: pathname === '/dashboard' },
     { label: 'Upload', to: '/upload', active: pathname === '/upload' },
     { label: 'Quiz', to: '/quiz', active: isQuizSection },
@@ -119,7 +125,7 @@ export function TopBar({ minimal = false, hideNav = false, onNavigate }: TopBarP
             </svg>
           </button>
         )}
-        <Link className="brand" to="/" onClick={handleClick('/')}>
+        <Link className="brand" to={homeTo} onClick={handleClick(homeTo)}>
           <svg className="brand-mark" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
             <rect x="1" y="1" width="7" height="7" fill="var(--accent)" />
             <rect x="10" y="1" width="7" height="7" fill="currentColor" />

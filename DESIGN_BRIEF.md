@@ -13,15 +13,17 @@ The requested target stack is React 19, strict TypeScript, Vite, React Router 7,
 - Calm, flat and editorial. Use small recall squares as a progress motif.
 - Keep violet `#6B4EF6`, ink `#0F0D17`, paper `#E7E5EE` and red `#DC4126`. Dark tokens include `#14121C`, `#ECEAF4`, `#9B85FF` and `#FF7A61`.
 - Use JetBrains Mono for body text, headings, code, buttons, navigation, labels and numbers. Keep the logo and square corners for content surfaces; use the shared rounded button style for actions. The theme switch may be a pill.
-- Keep the circular theme reveal, keyboard controls, visible focus, WCAG AA contrast and reduced-motion support. Never rely on color alone.
+- Use a short theme cross-fade with an instant reduced-motion fallback. Keep keyboard controls, visible focus and WCAG AA contrast. Never rely on color alone.
 - Give each screen one focal point and primary action. Improve type scale and spacing. Group with space and hairlines. Avoid gradients, glass effects, heavy shadows, nested cards and emoji icons.
-- Home leads with today's goal, a compact activity grid, then charts, subjects and weakest topics. Keep questions off Home.
+- Home introduces the study journey and links to public sample practice. Personal activity and analytics belong on Dashboard.
 - Quiz screens should have large readable options and a Submit action within thumb reach on phones. Empty states should explain the next action.
 
 ## Screens and behavior to preserve
 
-- `/login` — mock Google sign-in, invite-only and not-invited states.
-- `/` — 20 goal squares, streak, activity grid, accuracy chart, subject accuracy and weakest topics.
+- `/login` — invite-only Google account selection when configured, with a development-only mock login. Production does not create a session.
+- `/` — signed-in home. Signed-out visitors are redirected to `/login` with replace navigation.
+- `/home` — public landing page with the study journey, practice context and sample demo entry.
+- `/demo` — public, in-memory practice with bundled sample questions; no sign-in or saved progress required.
 - `/upload` — file, subject, note type, staged progress, added and dropped counts, daily page limit.
 - `/quiz`, `/quiz/session`, `/quiz/results` — setup, session, results, exact-match MSQ scoring, no negative marking, shuffled options graded by original index, keys 1–4 and Enter, exit dialog, save and resume, report question.
 - `/progress` — recall map, topic accuracy and current mistakes.

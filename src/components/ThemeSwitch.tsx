@@ -1,13 +1,10 @@
-import { useRef } from 'react';
 import { useTheme } from '../hooks/useTheme';
 
 export function ThemeSwitch() {
-  const btnRef = useRef<HTMLButtonElement | null>(null);
   const { isDark, toggleTheme } = useTheme();
 
   return (
     <button
-      ref={btnRef}
       type="button"
       className="theme-switch"
       id="theme-switch"
@@ -15,7 +12,7 @@ export function ThemeSwitch() {
       aria-checked={isDark}
       aria-label="Dark mode"
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      onClick={() => toggleTheme(btnRef.current)}
+      onClick={toggleTheme}
     >
       <span className="theme-switch-track" aria-hidden="true">
         <span className="theme-switch-thumb">
