@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -15,9 +14,11 @@ import { Layout } from '../components/Layout';
 import { Illustration } from '../components/Illustration';
 import { PageTransitionLink as Link } from '../components/PageTransition';
 import { SegmentedControl } from '../components/SegmentedControl';
+import { SelectionArrow } from '../components/SelectionArrow';
+import { SelectionDisclosure } from '../components/SelectionDisclosure';
 import { ErrorState, LoadingState } from '../components/StateViews';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { TAXONOMY_BY_CODE } from '../data/taxonomy';
+import { normalizeSubjectName, TAXONOMY_BY_CODE } from '../data/taxonomy';
 import type { UploadBatch, UploadStage } from '../types';
 import { formatBytes, formatShortDate } from '../utils/format';
 
@@ -31,85 +32,6 @@ const PIPELINE_STEPS: Array<{ key: UploadStage['key']; title: string; detail: st
   { key: 'done', title: 'Done', detail: 'The upload batch has been saved locally.' },
 ];
 
-interface SelectionArrowProps {
-  formRef: { current: HTMLFormElement | null };
-  fromSelector: string;
-  toSelector: string;
-  active: boolean;
-  revision: string;
-}
-
-function SelectionArrow({ formRef, fromSelector, toSelector, active, revision }: SelectionArrowProps) {
-  const [geometry, setGeometry] = useState<{ width: number; height: number; path: string; head: string } | null>(null);
-
-  useLayoutEffect(() => {
-    const form = formRef.current;
-    if (!active || !form) {
-      setGeometry(null);
-      return;
-    }
-
-    const update = () => {
-      const source = form.querySelector<HTMLElement>(fromSelector);
-      const target = form.querySelector<HTMLElement>(toSelector);
-      if (!source || !target) {
-        setGeometry(null);
-        return;
-      }
-
-      const formRect = form.getBoundingClientRect();
-      const sourceRect = source.getBoundingClientRect();
-      const targetRect = target.getBoundingClientRect();
-      const x1 = sourceRect.left + sourceRect.width / 2 - formRect.left;
-      const y1 = sourceRect.bottom - formRect.top + 2;
-      const x2 = targetRect.left + targetRect.width / 2 - formRect.left;
-      const y2 = targetRect.top - formRect.top - 3;
-      const distance = y2 - y1;
-
-      if (distance < 12) {
-        setGeometry(null);
-        return;
-      }
-
-      const curve = Math.min(52, distance * 0.48);
-      setGeometry({
-        width: formRect.width,
-        height: formRect.height,
-        path: `M ${x1} ${y1} C ${x1} ${y1 + curve}, ${x2} ${y2 - curve}, ${x2} ${y2 - 7}`,
-        head: `M ${x2 - 7} ${y2 - 15} L ${x2} ${y2 - 4} L ${x2 + 7} ${y2 - 15} Z`,
-      });
-    };
-
-    update();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
-    observer?.observe(form);
-    const source = form.querySelector<HTMLElement>(fromSelector);
-    const target = form.querySelector<HTMLElement>(toSelector);
-    if (source) observer?.observe(source);
-    if (target) observer?.observe(target);
-    window.addEventListener('resize', update);
-
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', update);
-    };
-  }, [active, formRef, fromSelector, toSelector, revision]);
-
-  if (!geometry) return null;
-  return (
-    <svg
-      className="upload-selection-arrow"
-      width={geometry.width}
-      height={geometry.height}
-      viewBox={`0 0 ${geometry.width} ${geometry.height}`}
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <path d={geometry.path} />
-      <path className="upload-selection-arrow-head" d={geometry.head} />
-    </svg>
-  );
-}
 
 export function UploadPage() {
   useDocumentTitle('Upload notes | bitsNbits');
@@ -117,10 +39,10 @@ export function UploadPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const processRef = useRef<HTMLElement | null>(null);
-  const initialSubject = searchParams.get('subject') || 'DBMS';
+  const initialSubject = normalizeSubjectName(searchParams.get('subject') || 'Databases');
   const validCodes = SUBJECT_CATALOG.map((subject) => subject.code);
 
-  const [selectedSubject, setSelectedSubject] = useState(validCodes.includes(initialSubject) ? initialSubject : 'DBMS');
+  const [selectedSubject, setSelectedSubject] = useState(validCodes.includes(initialSubject) ? initialSubject : 'Databases');
   const [selectedTopic, setSelectedTopic] = useState('');
   const [selectedSubtopic, setSelectedSubtopic] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -286,7 +208,7 @@ export function UploadPage() {
             />
           </section>
 
-          <section className="upload-choice-section" aria-labelledby="upload-topic-heading">
+          <section key={selectedSubject} className="upload-choice-section selection-reveal" aria-labelledby="upload-topic-heading">
             <div className="upload-choice-heading">
               <h2 id="upload-topic-heading">Topic</h2>
             </div>
@@ -306,6 +228,7 @@ export function UploadPage() {
             />
           </section>
 
+          <SelectionDisclosure open={Boolean(chosenTopic)}>
           {chosenTopic && (
             <section className="upload-choice-section upload-subtopic-section" aria-labelledby="upload-subtopic-heading">
               <div className="upload-choice-heading">
@@ -324,6 +247,7 @@ export function UploadPage() {
               />
             </section>
           )}
+          </SelectionDisclosure>
 
           <div className="field-group">
             <div

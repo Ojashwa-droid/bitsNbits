@@ -18,7 +18,7 @@ export interface GateTaxonomy {
 
 export const GATE_CS_TAXONOMY = taxonomyJson as GateTaxonomy;
 
-/** Stable app IDs keep existing question and attempt records compatible. */
+/** Legacy codes are retained only to migrate saved records and old links. */
 export const SUBJECT_TAXONOMY_MAP = [
   { code: 'ENGMATH', taxonomyName: 'Engineering Mathematics', shortName: 'Math', description: 'Discrete mathematics, linear algebra, calculus, and probability.' },
   { code: 'DL', taxonomyName: 'Digital Logic', shortName: 'DL', description: 'Boolean algebra, combinational circuits, and sequential logic.' },
@@ -34,13 +34,35 @@ export const SUBJECT_TAXONOMY_MAP = [
 
 export const SUBJECT_CATALOG: SubjectInfo[] = SUBJECT_TAXONOMY_MAP.map((mapping) => {
   const taxonomyName = GATE_CS_TAXONOMY.subjects.find((item) => item.subject === mapping.taxonomyName)?.subject ?? mapping.taxonomyName;
-  return { code: mapping.code, name: taxonomyName, shortName: mapping.shortName, description: mapping.description };
+  return { code: taxonomyName, name: taxonomyName, shortName: taxonomyName, description: mapping.description };
 });
 
 export const TAXONOMY_BY_CODE = new Map<string, GateSubject>(
   SUBJECT_TAXONOMY_MAP.map((mapping) => [
-    mapping.code,
+    mapping.taxonomyName,
     GATE_CS_TAXONOMY.subjects.find((item) => item.subject === mapping.taxonomyName)!,
   ]),
 );
+
+export function normalizeSubjectName(subject: string): string {
+  return SUBJECT_TAXONOMY_MAP.find((entry) => entry.code === subject || entry.taxonomyName === subject)?.taxonomyName ?? subject;
+}
+
+export function legacySubjectCode(subject: string): string {
+  return SUBJECT_TAXONOMY_MAP.find((entry) => entry.taxonomyName === subject)?.code ?? subject;
+}
+
+const LEGACY_TOPICS: Record<string, Record<string, string>> = {
+  Databases: { Normalization: 'Design', Indexing: 'Storage', 'Relational Algebra': 'Relational Model', SQL: 'Relational Model' },
+  'Operating System': { 'CPU Scheduling': 'Deadlock and Scheduling', Deadlocks: 'Deadlock and Scheduling', 'Virtual Memory': 'Memory and Files' },
+  'Computer Networks': { 'IPv4 Subnetting': 'Network Layer', 'TCP & Congestion': 'Transport Layer' },
+  Algorithms: { Asymptotics: 'Complexity', 'Dynamic Programming': 'Design Techniques' },
+};
+
+export function normalizeTopicName(subject: string, topic: string): string {
+  const taxonomy = TAXONOMY_BY_CODE.get(normalizeSubjectName(subject));
+  if (!taxonomy) return topic;
+  return taxonomy.topics.find((entry) => entry.topic === topic || entry.subtopics.includes(topic))?.topic
+    ?? LEGACY_TOPICS[taxonomy.subject]?.[topic] ?? topic;
+}
 

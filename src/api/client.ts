@@ -1,4 +1,5 @@
 import type { StateOverride } from '../types';
+import { normalizeSubjectName, normalizeTopicName } from '../data/taxonomy';
 
 /**
  * Storage keys intentionally preserve the original `byterecall_*_v1` names
@@ -52,7 +53,26 @@ export function readStorage<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return fallback;
-    return JSON.parse(raw) as T;
+    const parsed: unknown = JSON.parse(raw);
+    const studyKeys: string[] = [STORAGE_KEYS.questions, STORAGE_KEYS.attempts, STORAGE_KEYS.uploads,
+      STORAGE_KEYS.activeQuiz, STORAGE_KEYS.lastResult];
+    if (!studyKeys.includes(key)) return parsed as T;
+    const migrate = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(migrate);
+      if (!value || typeof value !== 'object') return value;
+      const record = Object.fromEntries(Object.entries(value).map(([k, v]) => [k, migrate(v)]));
+      if (typeof record.subject === 'string') {
+        record.subject = normalizeSubjectName(record.subject);
+        if (typeof record.topic === 'string') record.topic = normalizeTopicName(record.subject as string, record.topic);
+      }
+      return record;
+    };
+    const migrated = migrate(parsed) as T;
+    const serialized = JSON.stringify(migrated);
+    if (serialized !== raw) {
+      try { window.localStorage.setItem(key, serialized); } catch { /* storage may be read-only */ }
+    }
+    return migrated;
   } catch {
     return fallback;
   }

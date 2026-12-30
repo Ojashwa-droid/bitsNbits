@@ -15,6 +15,7 @@ import type {
   QuizResult,
   QuizResultItem,
   QuizSession,
+  QuizTimeLimit,
   ProgressResponse,
   RecallGroup,
   RecallItem,
@@ -45,6 +46,9 @@ import {
   SUBJECT_CATALOG,
   UPLOAD_POOLS,
 } from './mockData';
+import pyqBank from '../data/gate-pyq-bank.json';
+import { answerLettersToIndexes, normalizeIndexes, sameIndexSet } from '../utils/answerSet';
+import { legacySubjectCode, normalizeSubjectName, normalizeTopicName } from '../data/taxonomy';
 
 export { NOTE_TYPES, SUBJECT_CATALOG, DAILY_GOAL };
 
@@ -83,26 +87,7 @@ function pickWrongSelection(q: Question): number[] {
   return [0];
 }
 
-function normalizeIndexes(arr: number[]): number[] {
-  const seen = new Set<number>();
-  const out: number[] = [];
-  for (const raw of arr) {
-    const n = Number(raw);
-    if (!Number.isNaN(n) && !seen.has(n)) {
-      seen.add(n);
-      out.push(n);
-    }
-  }
-  out.sort((a, b) => a - b);
-  return out;
-}
-
-export function sameIndexSet(a: number[], b: number[]): boolean {
-  const sa = normalizeIndexes(a);
-  const sb = normalizeIndexes(b);
-  if (sa.length !== sb.length) return false;
-  return sa.every((val, idx) => val === sb[idx]);
-}
+export { sameIndexSet } from '../utils/answerSet';
 
 function shuffle<T>(list: T[]): T[] {
   const copy = list.slice();
@@ -113,80 +98,40 @@ function shuffle<T>(list: T[]): T[] {
   return copy;
 }
 
+const VERIFIED_BANK: Question[] = pyqBank.map(({ correctAnswers, ...question }) => ({
+  ...question,
+  type: question.type as Question['type'],
+  difficulty: question.difficulty as Question['difficulty'],
+  correct: answerLettersToIndexes(correctAnswers),
+}));
+const legacyQuestionIds = new Set(SEED_QUESTIONS.map((q) => q.id));
+const practiceQuestions = (questions: Question[]) => questions.filter((q) => !legacyQuestionIds.has(q.id));
+
 function ensureSeeded(): Question[] {
   const existing = readStorage<Question[] | null>(STORAGE_KEYS.questions, null);
   if (!Array.isArray(existing) || existing.length === 0) {
-    const seeded = SEED_QUESTIONS.map((question) => ({ ...question, marks: question.marks ?? 1 }));
+    const seeded = clone(VERIFIED_BANK);
     writeStorage(STORAGE_KEYS.questions, seeded);
     return clone(seeded);
   }
-  const normalized = existing.map((question) => ({
+  const normalized: Question[] = existing.map((question) => ({
     ...question,
     marks: typeof question.marks === 'number' && Number.isFinite(question.marks) && question.marks > 0
       ? question.marks
       : 1,
   }));
-  if (normalized.some((question, index) => question.marks !== existing[index]?.marks)) {
+  const ids = new Set(normalized.map((q) => q.id));
+  normalized.push(...clone(VERIFIED_BANK.filter((q) => !ids.has(q.id))));
+  if (normalized.length !== existing.length || normalized.some((question, index) => question.marks !== existing[index]?.marks)) {
     writeStorage(STORAGE_KEYS.questions, normalized);
   }
   return normalized;
 }
 
-function ensureAttemptsSeeded(questions: Question[]): Attempt[] {
-  let flag: string | null = null;
-  try {
-    flag = window.localStorage.getItem(STORAGE_KEYS.historySeeded);
-  } catch {
-    flag = null;
-  }
+function ensureAttemptsSeeded(_questions: Question[]): Attempt[] {
   const existing = readStorage<Attempt[] | null>(STORAGE_KEYS.attempts, null);
-  if (flag === 'cleared' || flag === 'seeded_v2') {
-    return Array.isArray(existing) ? existing : [];
-  }
-  if (Array.isArray(existing) && existing.length > 0 && flag !== 'seeded') {
-    return existing;
-  }
-  if (flag === 'seeded' && Array.isArray(existing) && existing.length > 90) {
-    return existing;
-  }
-
-  const today = startOfLocalDay(new Date());
-  const seeded: Attempt[] = [];
-  for (const [daysAgo, qIdxs, outcomes] of SEED_ATTEMPT_PLAN) {
-    const baseDay = addDays(today, -daysAgo);
-    for (let k = 0; k < qIdxs.length; k++) {
-      const q = questions[qIdxs[k]];
-      if (!q) continue;
-      const ok = outcomes[k] === 1;
-      const minutes = 9 * 60 + k * 20;
-      const ts = new Date(
-        baseDay.getFullYear(),
-        baseDay.getMonth(),
-        baseDay.getDate(),
-        Math.floor(minutes / 60),
-        minutes % 60,
-        0,
-      ).getTime();
-      seeded.push({
-        questionId: q.id,
-        subject: q.subject,
-        topic: q.topic,
-        type: q.type,
-        selected: ok ? q.correct.slice() : pickWrongSelection(q),
-        correct: ok,
-        skipped: false,
-        timestamp: ts,
-      });
-    }
-  }
-
-  writeStorage(STORAGE_KEYS.attempts, seeded);
-  try {
-    window.localStorage.setItem(STORAGE_KEYS.historySeeded, 'seeded_v2');
-  } catch {
-    /* ignore storage errors */
-  }
-  return seeded;
+  // Preserve existing history, but never fabricate activity for a new user.
+  return Array.isArray(existing) ? existing : [];
 }
 
 function computeAccuracyStats(attempts: Attempt[]) {
@@ -603,7 +548,7 @@ export async function getSubjects(): Promise<SubjectsResponse> {
     };
   }
 
-  const questions = ensureSeeded();
+  const questions = practiceQuestions(ensureSeeded());
   const attempts = ensureAttemptsSeeded(questions);
   const uploads = readStorage<UploadBatch[]>(STORAGE_KEYS.uploads, []);
   const reports = readStorage<QuestionReport[]>(STORAGE_KEYS.reports, []);
@@ -652,8 +597,8 @@ export async function getQuestions(filters?: {
   const questions = ensureSeeded();
   const f = filters || {};
   return clone(
-    questions.filter((q) => {
-      if (f.subject && f.subject !== 'ALL' && q.subject !== f.subject) return false;
+    practiceQuestions(questions).filter((q) => {
+      if (f.subject && f.subject !== 'ALL' && q.subject !== normalizeSubjectName(f.subject)) return false;
       if (f.topic && f.topic !== 'ALL' && q.topic !== f.topic) return false;
       if (f.type && f.type !== 'MIXED' && q.type !== f.type) return false;
       return true;
@@ -671,7 +616,7 @@ export async function getUnseenQuestionIds(filters?: {
   if (getUrlStateOverride() === 'empty') return [];
 
   const storedQuestions = readStorage<Question[] | null>(STORAGE_KEYS.questions, null);
-  const questions = Array.isArray(storedQuestions) ? storedQuestions : SEED_QUESTIONS;
+  const questions = practiceQuestions(Array.isArray(storedQuestions) ? storedQuestions : VERIFIED_BANK);
   const storedAttempts = readStorage<Attempt[]>(STORAGE_KEYS.attempts, []);
   const personalAttempts = getUrlStateOverride() === 'dashboard-no-answers'
     ? []
@@ -682,7 +627,7 @@ export async function getUnseenQuestionIds(filters?: {
   return shuffle(questions
     .filter((question) => {
       if (attempted.has(question.id)) return false;
-      if (f.subject && f.subject !== 'ALL' && question.subject !== f.subject) return false;
+      if (f.subject && f.subject !== 'ALL' && question.subject !== normalizeSubjectName(f.subject)) return false;
       if (f.topic && f.topic !== 'ALL' && question.topic !== f.topic) return false;
       if (f.type && f.type !== 'MIXED' && question.type !== f.type) return false;
       return true;
@@ -720,7 +665,7 @@ export async function uploadNotes(
   }
 
   const questions = ensureSeeded();
-  const pool = UPLOAD_POOLS[payload.subject] || [];
+  const pool = UPLOAD_POOLS[legacySubjectCode(payload.subject)] || [];
   const batchStamp = Date.now().toString(36).slice(-4);
   const sourceFile = payload.fileName || `${payload.subject}_notes.pdf`;
   const addCount = payload.noteType === 'rough' || payload.noteType === 'short' ? 2 : Math.min(3, pool.length);
@@ -732,8 +677,8 @@ export async function uploadNotes(
     const stemText = existingStems.has(tpl.stem) ? `${tpl.stem} (from ${sourceFile})` : tpl.stem;
     questions.push({
       id: `${payload.subject.toLowerCase()}-up-${batchStamp}-${p + 1}`,
-      subject: payload.subject,
-      topic: tpl.topic,
+      subject: normalizeSubjectName(payload.subject),
+      topic: normalizeTopicName(payload.subject, tpl.topic),
       type: tpl.type,
       difficulty: tpl.difficulty,
       marks: tpl.marks ?? 1,
@@ -759,7 +704,7 @@ export async function uploadNotes(
     id: `up-${Date.now()}`,
     fileName: sourceFile,
     fileSize: payload.fileSize || 0,
-    subject: payload.subject,
+    subject: normalizeSubjectName(payload.subject),
     noteType: payload.noteType,
     ...(payload.topic ? { topic: payload.topic } : {}),
     ...(payload.subtopic ? { subtopic: payload.subtopic } : {}),
@@ -790,22 +735,27 @@ function createQuizOperations(storage: QuizStorage, ensureSeeded: () => Question
     questionIds?: string[];
     subject?: string;
     topic?: string;
+    subtopic?: string;
     type?: QuestionFilterType;
     count?: number;
     label?: string;
-    secondsPerQuestion?: 90 | 120 | 180;
+    secondsPerQuestion?: QuizTimeLimit;
   }): Promise<QuizSession> {
     await delay(110);
     const questions = ensureSeeded();
     let chosen: Question[];
 
     if (Array.isArray(config.questionIds) && config.questionIds.length > 0) {
-      const idSet = new Set(config.questionIds);
-      chosen = questions.filter((q) => idSet.has(q.id));
+      const byId = new Map(questions.map((question) => [question.id, question]));
+      chosen = [...new Set(config.questionIds)].flatMap((id) => {
+        const question = byId.get(id);
+        return question ? [question] : [];
+      });
     } else {
-      chosen = questions.filter((q) => {
-        if (config.subject && config.subject !== 'ALL' && q.subject !== config.subject) return false;
+      chosen = practiceQuestions(questions).filter((q) => {
+        if (config.subject && config.subject !== 'ALL' && q.subject !== normalizeSubjectName(config.subject)) return false;
         if (config.topic && config.topic !== 'ALL' && q.topic !== config.topic) return false;
+        if (config.subtopic && config.subtopic !== 'ALL' && q.subtopic !== config.subtopic) return false;
         if (config.type && config.type !== 'MIXED' && q.type !== config.type) return false;
         return true;
       });
@@ -824,10 +774,11 @@ function createQuizOperations(storage: QuizStorage, ensureSeeded: () => Question
       config: {
         subject: config.subject || 'ALL',
         topic: config.topic || 'ALL',
+        ...(config.subtopic && config.subtopic !== 'ALL' ? { subtopic: config.subtopic } : {}),
         type: config.type || 'MIXED',
         count: chosen.length,
         label: config.label || 'Practice session',
-        secondsPerQuestion: config.secondsPerQuestion === 120 || config.secondsPerQuestion === 180
+        secondsPerQuestion: config.secondsPerQuestion === 60 || config.secondsPerQuestion === 120 || config.secondsPerQuestion === 180
           ? config.secondsPerQuestion
           : 90,
       },
@@ -1121,7 +1072,7 @@ export function createDemoQuizApi() {
     writeStorage: <T>(key: string, value: T) => { values.set(key, clone(value)); },
     removeStorage: (key: string) => { values.delete(key); },
   };
-  const questions = SEED_QUESTIONS.map((q) => ({ ...q, marks: q.marks ?? 1 }));
+  const questions = clone(VERIFIED_BANK);
   const operations = createQuizOperations(storage, () => clone(questions));
   return {
     ...operations,

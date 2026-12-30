@@ -1,5 +1,6 @@
 export type QuestionType = 'MCQ' | 'MSQ';
 export type QuestionFilterType = 'MIXED' | QuestionType;
+export type QuizTimeLimit = 60 | 90 | 120 | 180;
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 export type StateOverride = '' | 'loading' | 'empty' | 'error' | 'dashboard-no-answers';
 export type ThemePreference = 'light' | 'dark' | 'system';
@@ -30,6 +31,14 @@ export interface Question {
   correct: number[];
   explanation: string;
   sourceHint: string;
+  subtopic?: string;
+  conceptLabel?: string;
+  source?: {
+    year: number;
+    set?: number;
+    questionNumber: number;
+    page: number;
+  };
 }
 
 export interface QuestionPoolTemplate {
@@ -88,10 +97,11 @@ export interface QuizAnswerState {
 export interface QuizConfig {
   subject: string;
   topic: string;
+  subtopic?: string;
   type: QuestionFilterType;
   count: number;
   label: string;
-  secondsPerQuestion?: 90 | 120 | 180;
+  secondsPerQuestion?: QuizTimeLimit;
 }
 
 export interface QuizSession {

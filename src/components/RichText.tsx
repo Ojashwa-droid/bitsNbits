@@ -74,7 +74,22 @@ export function RichText({ text }: { text: string }) {
                 return <code key={`code-${i}-${j}`}>{part.slice(1, -1)}</code>;
               }
               if (!part) return null;
-              return <Fragment key={`txt-${i}-${j}`}>{renderSubscripts(part, `${i}-${j}`)}</Fragment>;
+              return (
+                <Fragment key={`txt-${i}-${j}`}>
+                  {part.split(/\r?\n/).map((line, lineIndex) => (
+                    <Fragment key={lineIndex}>
+                      {lineIndex > 0 && <br />}
+                      {line.split(/(<u>[^<>]+<\/u>|<bar>[^<>]+<\/bar>)/g).map((part, partIndex) =>
+                        part.startsWith('<u>') && part.endsWith('</u>')
+                          ? <u key={partIndex}>{part.slice(3, -4)}</u>
+                          : part.startsWith('<bar>') && part.endsWith('</bar>')
+                            ? <span key={partIndex} style={{ textDecoration: 'overline' }}>{part.slice(5, -6)}</span>
+                          : <Fragment key={partIndex}>{renderSubscripts(part, `${i}-${j}-${lineIndex}-${partIndex}`)}</Fragment>,
+                      )}
+                    </Fragment>
+                  ))}
+                </Fragment>
+              );
             })}
           </Fragment>
         );

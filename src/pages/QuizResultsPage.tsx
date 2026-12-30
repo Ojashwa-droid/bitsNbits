@@ -142,7 +142,7 @@ export function QuizResultsPage() {
       return !it.correct && !it.skipped && !it.untried;
     });
 
-    const topicRows = new Map<string, {
+    type BreakdownRow = {
       topic: string;
       correct: number;
       wrong: number;
@@ -151,37 +151,49 @@ export function QuizResultsPage() {
       maximum: number;
       earned: number;
       lost: number;
-    }>();
+    };
+    const makeRow = (topic: string): BreakdownRow => ({
+      topic, correct: 0, wrong: 0, skipped: 0, untried: 0, maximum: 0, earned: 0, lost: 0,
+    });
+    const subjects = new Map<string, Map<string, { total: BreakdownRow; subtopics: Map<string, BreakdownRow> }>>();
+    let topicCount = 0;
     result.items.forEach((item) => {
+      const subject = item.question.subject || 'Other';
       const topic = item.question.topic || 'Other';
-      const row = topicRows.get(topic) || {
-        topic, correct: 0, wrong: 0, skipped: 0, untried: 0, maximum: 0, earned: 0, lost: 0,
-      };
-      const itemMarks = marksForQuestion(item.question);
-      row.maximum += itemMarks;
-      if (item.correct) {
-        row.correct += 1;
-        row.earned += itemMarks;
-      } else if (item.untried) {
-        row.untried += 1;
-      } else if (item.skipped) {
-        row.skipped += 1;
-      } else {
-        row.wrong += 1;
-        if (item.question.type === 'MCQ') row.lost += itemMarks / 3;
+      const subtopic = item.question.subtopic || 'Unspecified subtopic';
+      const topics = subjects.get(subject) ?? new Map();
+      if (!subjects.has(subject)) subjects.set(subject, topics);
+      if (!topics.has(topic)) {
+        topics.set(topic, { total: makeRow(topic), subtopics: new Map() });
+        topicCount++;
       }
-      topicRows.set(topic, row);
+      const entry = topics.get(topic)!;
+      const detail = entry.subtopics.get(subtopic) ?? makeRow(subtopic);
+      entry.subtopics.set(subtopic, detail);
+      const itemMarks = marksForQuestion(item.question);
+      for (const row of [entry.total, detail]) {
+        row.maximum += itemMarks;
+        if (item.correct) {
+          row.correct += 1;
+          row.earned += itemMarks;
+        } else if (item.untried) {
+          row.untried += 1;
+        } else if (item.skipped) {
+          row.skipped += 1;
+        } else {
+          row.wrong += 1;
+          if (item.question.type === 'MCQ') row.lost += itemMarks / 3;
+        }
+      }
     });
 
-    const expandAll = visibleItems.length > 0 && visibleItems.every((item) => expandedItems[item.question.id]);
-    const toggleExpandAll = () => {
-      const nextExpanded = !expandAll;
-      setExpandedItems((previous) => {
-        const next = { ...previous };
-        visibleItems.forEach((item) => { next[item.question.id] = nextExpanded; });
-        return next;
-      });
-    };
+    const breakdownStats = (row: BreakdownRow) => <>
+      <span className="quiz-topic-counts">
+        {row.correct} correct · {row.wrong} wrong · {row.skipped} skipped
+        {row.untried > 0 ? ` · ${row.untried} not tried` : ''}
+      </span>
+      <span className="meta-mono tabular">{formatMark(row.earned - row.lost)} / {formatMark(row.maximum)} marks</span>
+    </>;
 
     const jumpToReview = (item: QuizResult['items'][number]) => {
       const targetFilter: ReviewFilter = item.correct && reviewFilter !== 'ALL' ? 'ALL' :
@@ -316,17 +328,22 @@ export function QuizResultsPage() {
         <section className="quiz-results-section stack-sm" aria-label="Topic breakdown">
           <div className="panel-heading-bar is-flush">
             <h2 className="section-title">Topic breakdown</h2>
-            <span className="meta-mono tabular">{topicRows.size} topics</span>
+            <span className="meta-mono tabular">{topicCount} {topicCount === 1 ? 'topic' : 'topics'}</span>
           </div>
           <div className="quiz-topic-breakdown">
-            {[...topicRows.values()].map((row) => (
-              <div className="quiz-topic-row" key={row.topic}>
-                <strong>{row.topic}</strong>
-                <span className="quiz-topic-counts">
-                  {row.correct} correct · {row.wrong} wrong · {row.skipped} skipped
-                  {row.untried > 0 ? ` · ${row.untried} not tried` : ''}
-                </span>
-                <span className="meta-mono tabular">{formatMark(row.earned - row.lost)} / {formatMark(row.maximum)} marks</span>
+            {[...subjects].map(([subject, topics]) => (
+              <div className="quiz-breakdown-subject" key={subject}>
+                <h3>{subject}</h3>
+                {[...topics].map(([topic, entry]) => (
+                  <div className="quiz-breakdown-topic" key={topic}>
+                    <div className="quiz-topic-row"><strong>{topic}</strong>{breakdownStats(entry.total)}</div>
+                    {[...entry.subtopics.values()].map((row) => (
+                      <div className="quiz-topic-row quiz-subtopic-row" key={row.topic}>
+                        <span>{row.topic}</span>{breakdownStats(row)}
+                      </div>
+                    ))}
+                  </div>
+                ))}
               </div>
             ))}
           </div>
@@ -350,13 +367,10 @@ export function QuizResultsPage() {
               value={reviewFilter}
               onChange={setReviewFilter}
             />
-            <button type="button" className="btn btn-ghost btn-sm" onClick={toggleExpandAll}>
-              {expandAll ? 'Collapse all' : 'Expand all'}
-            </button>
           </div>
 
           {visibleItems.length === 0 ? (
-            <div className="state-box">
+            <div className="state-box quiz-review-empty">
               <h3 className="state-title">
                 {reviewFilter === 'WRONG'
                   ? 'No wrong answers in this quiz'
@@ -403,7 +417,7 @@ export function QuizResultsPage() {
                         <span className={`quiz-review-status ${isWrongItem ? 'is-wrong' : it.correct ? 'is-correct' : ''}`}>{status}</span>
                       </span>
                       <span className="quiz-review-summary-question"><RichText text={q.stem} /></span>
-                      <span className={`quiz-review-chevron${expanded ? ' is-open' : ''}`} aria-hidden="true">⌄</span>
+                      <svg className={`quiz-review-chevron dashboard-subject-chevron${expanded ? ' is-open' : ''}`} aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" /></svg>
                     </button>
                     <div id={`review-content-${q.id}`} className="quiz-review-content-shell">
                       <AnimatePresence initial={false}>

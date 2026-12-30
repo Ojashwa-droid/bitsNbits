@@ -1,0 +1,2875 @@
+[
+  {
+    "id": "gate-cs-2024-set1-q22",
+    "subject": "Databases",
+    "topic": "Design",
+    "subtopic": "Normal forms",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Which of the following statements about a relation R in first normal form (1NF) is/are TRUE ?",
+    "options": [
+      "R can have a multi-attribute key",
+      "R cannot have a foreign key",
+      "R cannot have a composite attribute",
+      "R cannot have more than one candidate key"
+    ],
+    "explanation": "First normal form requires atomic attributes, not a single-column key. A relation may have composite keys, foreign keys and multiple candidate keys.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q22 · p.15",
+    "source": {
+      "year": 2024,
+      "set": 1,
+      "questionNumber": 22,
+      "page": 15
+    },
+    "conceptLabel": "First normal form",
+    "correctAnswers": [
+      "A",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q46",
+    "subject": "Databases",
+    "topic": "Transactions",
+    "subtopic": "Concurrency control",
+    "type": "MSQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "Consider the following read-write schedule S over three transactions T₁, T₂, and T₃, where the subscripts in the schedule indicate transaction IDs:\nS: r₁(z); w₁(z); r₂(x); r₃(y); w₃(y); r₂(y); w₂(x); w₂(y);\nWhich of the following transaction schedules is/are conflict equivalent to S ?",
+    "options": [
+      "T₁T₂T₃",
+      "T₁T₃T₂",
+      "T₃T₂T₁",
+      "T₃T₁T₂"
+    ],
+    "explanation": "The only ordering restriction between distinct transactions is that transaction 3 precedes transaction 2 because they access the same item and at least one operation writes it. Transaction 1 touches an independent item, so it can be placed anywhere.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q46 · p.29",
+    "source": {
+      "year": 2024,
+      "set": 1,
+      "questionNumber": 46,
+      "page": 29
+    },
+    "conceptLabel": "Conflict equivalence",
+    "correctAnswers": [
+      "B",
+      "C",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q19",
+    "subject": "Databases",
+    "topic": "Transactions",
+    "subtopic": "Transactions",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Once the DBMS informs the user that a transaction has been successfully completed, its effect should persist even if the system crashes before all its changes are reflected on disk. This property is called",
+    "options": [
+      "durability",
+      "atomicity",
+      "consistency",
+      "isolation"
+    ],
+    "explanation": "Durability protects the effects of a committed transaction against subsequent failures. Atomicity instead concerns completing all or none of a transaction.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q19 · p.14",
+    "source": {
+      "year": 2024,
+      "set": 2,
+      "questionNumber": 19,
+      "page": 14
+    },
+    "conceptLabel": "ACID property",
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q20",
+    "subject": "Databases",
+    "topic": "ER Model",
+    "subtopic": "ER model",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "In the context of owner and weak entity sets in the ER (Entity-Relationship) data model, which one of the following statements is TRUE?",
+    "options": [
+      "The weak entity set MUST have total participation in the identifying relationship",
+      "The owner entity set MUST have total participation in the identifying relationship",
+      "Both weak and owner entity sets MUST have total participation in the identifying relationship",
+      "Neither weak entity set nor owner entity set MUST have total participation in the identifying relationship"
+    ],
+    "explanation": "A weak entity depends on an owner for identification. Every weak entity therefore participates in the identifying relationship, whereas an owner may exist without any weak entity.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q20 · p.14",
+    "source": {
+      "year": 2024,
+      "set": 2,
+      "questionNumber": 20,
+      "page": 14
+    },
+    "conceptLabel": "Weak entities",
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q26",
+    "subject": "Databases",
+    "topic": "Storage",
+    "subtopic": "File organization",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Which of the following file organizations is/are I/O efficient for the scan operation in DBMS?",
+    "options": [
+      "Sorted",
+      "Heap",
+      "Unclustered tree index",
+      "Unclustered hash index"
+    ],
+    "explanation": "A heap or sorted file can be scanned sequentially through its data pages. An unclustered index may lead to scattered data-page reads and is not generally efficient for a full scan.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q26 · p.18",
+    "source": {
+      "year": 2024,
+      "set": 2,
+      "questionNumber": 26,
+      "page": 18
+    },
+    "conceptLabel": "Full scans",
+    "correctAnswers": [
+      "A",
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q27",
+    "subject": "Databases",
+    "topic": "Transactions",
+    "subtopic": "Concurrency control",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Which of the following statements about the Two Phase Locking (2PL) protocol is/are TRUE?",
+    "options": [
+      "2PL permits only serializable schedules",
+      "With 2PL, a transaction always locks the data item being read or written just before every operation and always releases the lock just after the operation",
+      "With 2PL, once a lock is released on any data item inside a transaction, no more locks on any data item can be obtained inside that transaction",
+      "A deadlock is possible with 2PL"
+    ],
+    "explanation": "The growing phase acquires locks and the shrinking phase releases them. Once release begins, new locks are prohibited. This guarantees conflict serializability but does not eliminate circular waits.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q27 · p.19",
+    "source": {
+      "year": 2024,
+      "set": 2,
+      "questionNumber": 27,
+      "page": 19
+    },
+    "conceptLabel": "Two-phase locking",
+    "correctAnswers": [
+      "A",
+      "C",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set2-q54",
+    "subject": "Databases",
+    "topic": "Relational Model",
+    "subtopic": "SQL",
+    "type": "MSQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "Consider the following relational schema:\nStudents (<u>rollno: integer</u>, name: string, age: integer, cgpa: real)\nCourses (<u>courseno: integer</u>, cname: string, credits: integer)\nEnrolled (<u>rollno: integer</u>, <u>courseno: integer</u>, grade: string)\nWhich of the following options is/are correct SQL query/queries to retrieve the names of the students enrolled in course number (i.e., courseno) 1470?",
+    "options": [
+      "§§§sql\nSELECT S.name\nFROM Students S\nWHERE EXISTS (SELECT * FROM Enrolled E\n              WHERE E.courseno = 1470\n                AND E.rollno = S.rollno);\n§§§",
+      "§§§sql\nSELECT S.name\nFROM Students S\nWHERE SIZEOF (SELECT * FROM Enrolled E\n              WHERE E.courseno = 1470\n                AND E.rollno = S.rollno) > 0;\n§§§",
+      "§§§sql\nSELECT S.name\nFROM Students S\nWHERE 0 < (SELECT COUNT(*)\n           FROM Enrolled E\n           WHERE E.courseno = 1470\n             AND E.rollno = S.rollno);\n§§§",
+      "§§§sql\nSELECT S.name\nFROM Students S NATURAL JOIN Enrolled E\nWHERE E.courseno = 1470;\n§§§"
+    ],
+    "explanation": "A correlated EXISTS test, a positive count of matching enrollment records, and a natural join on the shared roll number all select students enrolled in the intended course. SIZEOF is not a standard SQL predicate or aggregate.",
+    "sourceHint": "GATE CSE 2025, Set 2 · Q54 · p.42",
+    "source": {
+      "year": 2025,
+      "set": 2,
+      "questionNumber": 54,
+      "page": 42
+    },
+    "conceptLabel": "SQL joins and subqueries",
+    "correctAnswers": [
+      "A",
+      "C",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set1-q43",
+    "subject": "Databases",
+    "topic": "Relational Model",
+    "subtopic": "Tuple calculus",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "Consider a relational database schema with two relations R(P,Q) and S(X,Y).\nLet E = {⟨u⟩ ∣ ∃v ∃w ⟨u,v⟩ ∈ R ∧ ⟨v,w⟩ ∈ S} be a tuple relational calculus expression.\nWhich one of the following relational algebraic expressions is equivalent to E ?",
+    "options": [
+      "Π_{P}(R ⋈_{R.P=S.X} S)",
+      "Π_{P}(S ⋈_{S.X=R.Q} R)",
+      "Π_{P}(R ⋈_{R.P=S.Y} S)",
+      "Π_{P}(S ⋈_{S.Y=R.Q} R)"
+    ],
+    "explanation": "The existential variable shared by the two relation predicates requires an equijoin between the second attribute of R and the first attribute of S. Project the first attribute of R afterward.",
+    "sourceHint": "GATE CSE 2026, Set 1 · Q43 · p.32",
+    "source": {
+      "year": 2026,
+      "set": 1,
+      "questionNumber": 43,
+      "page": 32
+    },
+    "conceptLabel": "Calculus to algebra",
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q20",
+    "subject": "Databases",
+    "topic": "Transactions",
+    "subtopic": "Concurrency control",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Consider concurrent execution of two transactions T1 and T2 in a DBMS, both of which access a data object A. For these two transactions to not conflict on A, which one of the following statements must be true?",
+    "options": [
+      "Both T1 and T2 only read A",
+      "T1 reads A and T2 writes A",
+      "T1 writes A and T2 reads A",
+      "Both T1 and T2 write A"
+    ],
+    "explanation": "Two operations on the same item from different transactions conflict when at least one is a write. Two reads are the only nonconflicting pair among the choices.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q20 · p.17",
+    "source": {
+      "year": 2026,
+      "set": 2,
+      "questionNumber": 20,
+      "page": 17
+    },
+    "conceptLabel": "Conflicting operations",
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q46",
+    "subject": "Databases",
+    "topic": "Storage",
+    "subtopic": "Indexing (B and B+ trees)",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "An index in a DBMS is said to be dense if an index entry appears for every search-key value in the indexed file. Otherwise it is called a sparse index. Consider the following two statements.\nS1: A hash index must be a dense index\nS2: A B⁺ tree index can be a sparse index\nWhich one of the following options is correct?",
+    "options": [
+      "Both S1 and S2 are true",
+      "Both S1 and S2 are false",
+      "S1 is true and S2 is false",
+      "S1 is false and S2 is true"
+    ],
+    "explanation": "A hash index needs a search-key entry to locate records through hashing. An ordered B+ tree index can be sparse when the underlying data organization supports looking up a block and scanning within it.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q46 · p.32",
+    "source": {
+      "year": 2026,
+      "set": 2,
+      "questionNumber": 46,
+      "page": 32
+    },
+    "conceptLabel": "Dense and sparse indexes",
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q15",
+    "subject": "Computer Organization and Architecture",
+    "topic": "I/O Interface",
+    "subtopic": "DMA",
+    "conceptLabel": "DMA versus programmed I/O",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Which one of the following statements is FALSE?",
+    "options": [
+      "In the cycle stealing mode of DMA, one word of data is transferred between an I/O device and main memory in a stolen cycle",
+      "For bulk data transfer, the burst mode of DMA has a higher throughput than the cycle stealing mode",
+      "Programmed I/O mechanism has a better CPU utilization than the interrupt driven I/O mechanism",
+      "The CPU can start executing an interrupt service routine faster with vectored interrupts than with non-vectored interrupts"
+    ],
+    "explanation": "Programmed I/O occupies the CPU while it polls or transfers data. Interrupt-driven I/O avoids this continuous occupation. Burst DMA amortises arbitration overhead, and vectored interrupts provide an ISR address directly.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q15 · p.10",
+    "source": {
+      "year": 2024,
+      "questionNumber": 15,
+      "page": 10,
+      "set": 1
+    },
+    "correctAnswers": [
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q53",
+    "subject": "Computer Organization and Architecture",
+    "topic": "Memory",
+    "subtopic": "Cache mapping",
+    "conceptLabel": "Write-back and write-through",
+    "type": "MSQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "Consider two set-associative cache memory architectures: WBC, which uses the write back policy, and WTC, which uses the write through policy. Both of them use the LRU (Least Recently Used) block replacement policy. The cache memory is connected to the main memory. Which of the following statements is/are TRUE?",
+    "options": [
+      "A read miss in WBC never evicts a dirty block",
+      "A read miss in WTC never triggers a write back operation of a cache block to main memory",
+      "A write hit in WBC can modify the value of the dirty bit of a cache block",
+      "A write miss in WTC always writes the victim cache block to main memory before loading the missed block to the cache"
+    ],
+    "explanation": "A write-through cache already updates lower memory on a write and does not normally retain dirty blocks. A write-back cache can mark a block dirty on a hit and must write back dirty victims on eviction.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q53 · p.33",
+    "source": {
+      "year": 2024,
+      "questionNumber": 53,
+      "page": 33,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q39",
+    "subject": "Programming and Data Structures",
+    "topic": "Data Structures",
+    "subtopic": "Binary search trees",
+    "conceptLabel": "BST traversal",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Easy",
+    "stem": "You are given a set V of distinct integers. A binary search tree T is created by inserting all elements of V one by one, starting with an empty tree. The tree T follows the convention that, at each node, all values stored in the left subtree of the node are smaller than the value stored at the node. You are not aware of the sequence in which these values were inserted into T, and you do not have access to T.\nWhich one of the following statements is TRUE?",
+    "options": [
+      "Inorder traversal of T can be determined from V",
+      "Root node of T can be determined from V",
+      "Preorder traversal of T can be determined from V",
+      "Postorder traversal of T can be determined from V"
+    ],
+    "explanation": "Inorder traversal of a BST always yields its sorted keys. The root and preorder or postorder sequences depend on insertion order, which is unavailable.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q39 · p.26",
+    "source": {
+      "year": 2024,
+      "questionNumber": 39,
+      "page": 26,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q45",
+    "subject": "Algorithms",
+    "topic": "Graph Algorithms",
+    "subtopic": "Graph traversals",
+    "conceptLabel": "Shared BFS and DFS tree",
+    "type": "MSQ",
+    "marks": 2,
+    "difficulty": "Hard",
+    "stem": "Let G be a directed graph and T a depth first search (DFS) spanning tree in G that is rooted at a vertex v. Suppose T is also a breadth first search (BFS) tree in G, rooted at v. Which of the following statements is/are TRUE for every such graph G and tree T?",
+    "options": [
+      "There are no back-edges in G with respect to the tree T",
+      "There are no cross-edges in G with respect to the tree T",
+      "There are no forward-edges in G with respect to the tree T",
+      "The only edges in G are the edges in T"
+    ],
+    "explanation": "A non-tree forward edge would provide a shorter route to a descendant than the given tree path, violating the BFS layer distances. Back and cross edges can still occur in directed graphs.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q45 · p.28",
+    "source": {
+      "year": 2024,
+      "questionNumber": 45,
+      "page": 28,
+      "set": 1
+    },
+    "correctAnswers": [
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q17",
+    "subject": "Compiler Design",
+    "topic": "Runtime and Code Generation",
+    "subtopic": "Runtime environments",
+    "conceptLabel": "Runtime memory regions",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "In C runtime environment, which one of the following is stored in heap?",
+    "options": [
+      "A static variable declared inside a function",
+      "An array of integers declared inside a function",
+      "A dynamically allocated array of integers created using malloc() function call",
+      "Return address of a function"
+    ],
+    "explanation": "Dynamically allocated storage obtained with malloc resides in the heap in the conventional C runtime model. Static variables use static storage, while typical automatic locals and return addresses belong to call frames.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q17 · p.14",
+    "source": {
+      "year": 2026,
+      "questionNumber": 17,
+      "page": 14,
+      "set": 2
+    },
+    "correctAnswers": [
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q24",
+    "subject": "Operating System",
+    "topic": "Processes and Concurrency",
+    "subtopic": "Threads",
+    "conceptLabel": "Thread isolation",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Which of the following statements about threads is/are TRUE?",
+    "options": [
+      "Threads can only be implemented in kernel space",
+      "Each thread has its own file descriptor table for open files",
+      "All the threads belonging to a process share a common stack",
+      "Threads belonging to a process are by default not protected from each other"
+    ],
+    "explanation": "Threads can be implemented in user or kernel space. They ordinarily share open files and an address space, but have distinct stacks. This shared address space means threads are not inherently protected from one another.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q24 · p.16",
+    "source": {
+      "year": 2024,
+      "questionNumber": 24,
+      "page": 16,
+      "set": 1
+    },
+    "correctAnswers": [
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q25",
+    "subject": "Operating System",
+    "topic": "Processes and Concurrency",
+    "subtopic": "Processes",
+    "conceptLabel": "Process states",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Which of the following process state transitions is/are NOT possible?",
+    "options": [
+      "Running to Ready",
+      "Waiting to Running",
+      "Ready to Waiting",
+      "Running to Terminated"
+    ],
+    "explanation": "A blocked process first becomes ready when its event completes, then may be dispatched. A process in the ready state has not executed an operation that would make it wait.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q25 · p.17",
+    "source": {
+      "year": 2024,
+      "questionNumber": 25,
+      "page": 17,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q24",
+    "subject": "Operating System",
+    "topic": "Memory and Files",
+    "subtopic": "Memory management",
+    "conceptLabel": "MMU responsibilities",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Which of the following tasks is/are the responsibility/responsibilities of the memory management unit (MMU) in a system with paging-based memory management?",
+    "options": [
+      "Allocate a new page table for a newly created process",
+      "Translate a virtual address to a physical address using the page table",
+      "Raise a trap when a virtual address is not found in the page table",
+      "Raise a trap when a process tries to write to a page marked with read-only permission in the page table"
+    ],
+    "explanation": "The hardware translates virtual addresses and raises exceptions for missing mappings and permission violations. Creating and managing page tables is the operating system's responsibility.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q24 · p.17",
+    "source": {
+      "year": 2024,
+      "questionNumber": 24,
+      "page": 17,
+      "set": 2
+    },
+    "correctAnswers": [
+      "B",
+      "C",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q25",
+    "subject": "Operating System",
+    "topic": "Processes and Concurrency",
+    "subtopic": "System calls",
+    "conceptLabel": "Blocking and context switches",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Consider a process P running on a CPU. Which one or more of the following events will always trigger a context switch by the OS that results in process P moving to a non-running state (e.g., ready, blocked)?",
+    "options": [
+      "P makes a blocking system call to read a block of data from the disk",
+      "P tries to access a page that is in the swap space, triggering a page fault",
+      "An interrupt is raised by the disk to deliver data requested by some other process",
+      "A timer interrupt is raised by the hardware"
+    ],
+    "explanation": "A blocking disk read or a reference to a page stored in swap must wait for I/O. An unrelated disk interrupt or a timer interrupt does not necessarily require the current process to stop running.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q25 · p.18",
+    "source": {
+      "year": 2024,
+      "questionNumber": 25,
+      "page": 18,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A",
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set1-q29",
+    "subject": "Operating System",
+    "topic": "Deadlock and Scheduling",
+    "subtopic": "Deadlock",
+    "conceptLabel": "Avoidance versus prevention",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "With respect to deadlocks in an operating system, which of the following statements is/are FALSE?",
+    "options": [
+      "Banker’s algorithm is used to prevent deadlocks",
+      "Deadlock formation can be prevented by ensuring that the hold and wait condition is not allowed",
+      "An assignment edge in a resource allocation graph is marked from a process to a resource",
+      "A safe state guarantees that all processes can finish without formation of a deadlock"
+    ],
+    "explanation": "Banker's algorithm is a deadlock-avoidance method, not a prevention method. An assignment edge goes from a resource to its holder. Eliminating hold-and-wait prevents deadlock, while a safe state has a safe completion sequence.",
+    "sourceHint": "GATE CSE 2026, Set 1 · Q29 · p.22",
+    "source": {
+      "year": 2026,
+      "questionNumber": 29,
+      "page": 22,
+      "set": 1
+    },
+    "correctAnswers": [
+      "A",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q23",
+    "subject": "Operating System",
+    "topic": "Deadlock and Scheduling",
+    "subtopic": "CPU scheduling",
+    "conceptLabel": "Scheduling preemption",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Which one of the following CPU scheduling algorithms cannot be preemptive?",
+    "options": [
+      "Shortest Remaining Time First (SRTF) Scheduling",
+      "First Come First Serve (FCFS) Scheduling",
+      "Round Robin Scheduling",
+      "Priority Scheduling"
+    ],
+    "explanation": "FCFS runs the selected process until it blocks or finishes. SRTF and round robin are preemptive; priority scheduling can be preemptive.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q23 · p.18",
+    "source": {
+      "year": 2026,
+      "questionNumber": 23,
+      "page": 18,
+      "set": 2
+    },
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q16",
+    "subject": "Computer Networks",
+    "topic": "Application Layer",
+    "subtopic": "HTTP",
+    "conceptLabel": "Web request sequence",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "A user starts browsing a webpage hosted at a remote server. The browser opens a single TCP connection to fetch the entire webpage from the server. The webpage consists of a top-level index page with multiple embedded image objects. Assume that all caches (e.g., DNS cache, browser cache) are all initially empty. The following packets leave the user’s computer in some order.\n(i) HTTP GET request for the index page\n(ii) DNS request to resolve the web server’s name to its IP address\n(iii) HTTP GET request for an image object\n(iv) TCP SYN to open a connection to the web server\nWhich one of the following is the CORRECT chronological order (earliest in time to latest) of the packets leaving the computer ?",
+    "options": [
+      "(iv), (ii), (iii), (i)",
+      "(ii), (iv), (iii), (i)",
+      "(ii), (iv), (i), (iii)",
+      "(iv), (ii), (i), (iii)"
+    ],
+    "explanation": "The host first resolves the remote name, then establishes its transport connection, requests the main document and learns which embedded resources to request from it.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q16 · p.11",
+    "source": {
+      "year": 2024,
+      "questionNumber": 16,
+      "page": 11,
+      "set": 1
+    },
+    "correctAnswers": [
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q31",
+    "subject": "Computer Networks",
+    "topic": "Network Layer",
+    "subtopic": "Network address translation",
+    "conceptLabel": "Outbound NAT",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Which of the following fields is/are modified in the IP header of a packet going out of a network address translation (NAT) device from an internal network to an external network?",
+    "options": [
+      "Source IP",
+      "Destination IP",
+      "Header Checksum",
+      "Total Length"
+    ],
+    "explanation": "Translating a private source address changes the source field. Because the IPv4 header has changed, its header checksum must also be recomputed; ordinary outbound NAT preserves the destination and total length.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q31 · p.20",
+    "source": {
+      "year": 2024,
+      "questionNumber": 31,
+      "page": 20,
+      "set": 1
+    },
+    "correctAnswers": [
+      "A",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q23",
+    "subject": "Computer Networks",
+    "topic": "Data Link Layer",
+    "subtopic": "Ethernet",
+    "conceptLabel": "IP and MAC addressing",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Node X has a TCP connection open to node Y. The packets from X to Y go through an intermediate IP router R. Ethernet switch S is the first switch on the network path between X and R. Consider a packet sent from X to Y over this connection.\nWhich of the following statements is/are TRUE about the destination IP and MAC addresses on this packet at the time it leaves X?",
+    "options": [
+      "The destination IP address is the IP address of R",
+      "The destination IP address is the IP address of Y",
+      "The destination MAC address is the MAC address of S",
+      "The destination MAC address is the MAC address of Y"
+    ],
+    "explanation": "At the source, the routed IP packet retains the final destination's IP address. The Ethernet destination is the next-hop router's MAC address, not the intermediate switch or remote endpoint.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q23 · p.17",
+    "source": {
+      "year": 2024,
+      "questionNumber": 23,
+      "page": 17,
+      "set": 2
+    },
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set1-q42",
+    "subject": "Digital Logic",
+    "topic": "Boolean Algebra and Minimization",
+    "subtopic": "Karnaugh map",
+    "conceptLabel": "Minterm grouping",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "Consider the following four variable Boolean function in sum-of-product form\nF(b₃,b₂,b₁,b₀) = ∑(0,2,4,8,10,11,12).\nwhere the value of the function is computed by considering b₃b₂b₁b₀ as a 4-bit binary number, where b₃ denotes the most significant bit and b₀ denotes the least significant bit. Note that there are no don’t care terms. Which ONE of the following options is the CORRECT minimized Boolean expression for F?",
+    "options": [
+      "<bar>b₁</bar><bar>b₀</bar> + <bar>b₂</bar><bar>b₀</bar> + b₁<bar>b₂</bar>b₃",
+      "<bar>b₁</bar><bar>b₀</bar> + <bar>b₂</bar><bar>b₀</bar>",
+      "<bar>b₂</bar><bar>b₀</bar> + b₁b₂b₃",
+      "<bar>b₀</bar><bar>b₂</bar> + <bar>b₃</bar>"
+    ],
+    "explanation": "The seven indices can be covered by two groups of four and one pair. The isolated odd index must pair with its even neighbour, and the two groups cover the remaining even indices. The resulting three implicants are necessary.",
+    "sourceHint": "GATE CSE 2025, Set 1 · Q42 · p.42",
+    "source": {
+      "year": 2025,
+      "questionNumber": 42,
+      "page": 42,
+      "set": 1
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q42",
+    "subject": "Algorithms",
+    "topic": "Design Techniques",
+    "subtopic": "Divide and conquer",
+    "conceptLabel": "Square-root recurrence",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Hard",
+    "stem": "Consider the following recurrence relation:\nT(n) = { √n T(√n) + n  for n ≥ 1;  1  for n = 1.\nWhich one of the following options is CORRECT?",
+    "options": [
+      "T(n) = Θ(n log log n)",
+      "T(n) = Θ(n log n)",
+      "T(n) = Θ(n² log n)",
+      "T(n) = Θ(n² log log n)"
+    ],
+    "explanation": "Dividing the recurrence by input size makes each recursive level contribute a constant to the normalized cost. Repeated square roots halve the logarithm of the argument until it is constant, requiring order log log n levels. Multiplying back by n gives the result.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q42 · p.27",
+    "source": {
+      "year": 2024,
+      "questionNumber": 42,
+      "page": 27,
+      "set": 1
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q39",
+    "subject": "Algorithms",
+    "topic": "Design Techniques",
+    "subtopic": "Dynamic programming",
+    "conceptLabel": "DP evaluation order",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "Consider a table T, where the elements T[i][j], 0 ≤ i,j ≤ n, represent the cost of the optimal solutions of different subproblems of a problem that is being solved using a dynamic programming algorithm. The recursive formulation to compute the table entries is as follows:\n```\nT[0][k] = T[k][0] = 1          for k = 0,1,2,...,n\nT[i][j] = 2T[i − 1][j] + 3T[i][j − 1]   for 1 ≤ i,j ≤ n\n```\nConsider the following two algorithms to compute entries of T. Assume that for both the algorithms, for all 0 ≤ i,j ≤ n, T[i][j] has been initialized to 1.\n```\nAlgorithm B₁: For i = 1,2,...,n\n                For j = 1,2,...,n\n                  T[i][j] = 2T[i − 1][j] + 3T[i][j − 1]\n\nAlgorithm B₂: For s = 2,3,...,2n\n                For i = 1,2,...,n\n                  For j = 1,2,...,n\n                    If (i + j == s)\n                      T[i][j] = 2T[i − 1][j] + 3T[i][j − 1]\n```\nAlgorithm Bₖ, k ∈ {1,2} is said to be correct if and only if it calculates the correct values of T[i][j], for all 0 ≤ i,j ≤ n, (as per the recursive formulation) at the end of the execution of the algorithm Bₖ.\nWhich one of the following statements is true?",
+    "options": [
+      "Both algorithms B₁ and B₂ are correct",
+      "Algorithm B₁ is correct, but algorithm B₂ is incorrect",
+      "Algorithm B₂ is correct, but algorithm B₁ is incorrect",
+      "Both algorithms B₁ and B₂ are incorrect"
+    ],
+    "explanation": "Each interior entry relies only on its upper and left neighbors. Both row-major processing and processing by increasing index sum visit these dependencies before the dependent entry, so both algorithms produce the recurrence's values.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q39 · p.26",
+    "source": {
+      "year": 2026,
+      "questionNumber": 39,
+      "page": 26,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q11",
+    "subject": "Computer Organization and Architecture",
+    "topic": "I/O Interface",
+    "subtopic": "DMA",
+    "conceptLabel": "Cycle-stealing throughput",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Consider a computer with a 4 MHz processor. Its DMA controller can transfer 8 bytes in 1 cycle from a device to main memory through cycle stealing at regular intervals. Which one of the following is the data transfer rate (in bits per second) of the DMA controller if 1% of the processor cycles are used for DMA?",
+    "options": [
+      "2,56,000",
+      "3,200",
+      "25,60,000",
+      "32,000"
+    ],
+    "explanation": "One percent of four million cycles gives 40,000 transfers per second. At eight bytes per transfer this is 320,000 bytes per second, or 2,560,000 bits per second.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q11 · p.9",
+    "source": {
+      "year": 2024,
+      "questionNumber": 11,
+      "page": 9,
+      "set": 2
+    },
+    "correctAnswers": [
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set1-q54",
+    "subject": "Operating System",
+    "topic": "Memory and Files",
+    "subtopic": "Virtual memory",
+    "conceptLabel": "TLB, pages and cache",
+    "type": "MSQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "Consider a system that has a cache memory unit and a memory management unit (MMU). The address input to the cache memory is a physical address. The MMU has a translation lookaside buffer (TLB). Assume that when a page is evicted from the main memory, the corresponding blocks in the cache are marked as invalid.\nFor a given memory reference, which of the following sequences of events can NEVER happen?",
+    "options": [
+      "TLB miss, Page table hit, Cache hit",
+      "TLB hit, Page table miss, Cache hit",
+      "TLB miss, Page table miss, Cache hit",
+      "TLB miss, Page table miss, Cache miss"
+    ],
+    "explanation": "A valid cached address translation cannot coexist with an absent page-table mapping. If the virtual page is absent and its old cache blocks have been invalidated, a cache hit for that page is impossible.",
+    "sourceHint": "GATE CSE 2026, Set 1 · Q54 · p.42",
+    "source": {
+      "year": 2026,
+      "questionNumber": 54,
+      "page": 42,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q51",
+    "subject": "Operating System",
+    "topic": "Processes and Concurrency",
+    "subtopic": "Concurrency and synchronization",
+    "conceptLabel": "Semaphore output ordering",
+    "type": "MSQ",
+    "marks": 2,
+    "difficulty": "Hard",
+    "stem": "Consider three processes P1, P2, and P3 running identical code, as shown in the pseudocode below. A and B are two binary semaphores initialized to 1 and 0, respectively. X is a shared variable initialized to 0. Each line in the pseudocode is executed atomically.\nPseudocode of P1, P2, and P3\n```\nWait(A);\nPrint(*);\nX = X+1;\nIf (X == 2)\n{\n    Print($);\n    Signal(B);\n}\nSignal(A);\nWait(B);\nPrint(#);\nSignal(B);\n```\nAssume that any of the three processes can start to execute first and context switching can happen between these processes at any arbitrary time and in any arbitrary order.\nWhich of the following patterns is/are possible to be generated as an outcome of the execution of these three processes?",
+    "options": [
+      "**$*###",
+      "**$#*##",
+      "**$##*#",
+      "***$###"
+    ],
+    "explanation": "Semaphore A serializes increments and the first print in each process. The second increment enables semaphore B, so the special marker follows the second initial print and precedes the third initial print. The final prints may interleave with the third process's initial print, accounting for all three valid patterns.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q51 · p.37",
+    "source": {
+      "year": 2026,
+      "questionNumber": 51,
+      "page": 37,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2022-q21",
+    "subject": "Programming and Data Structures",
+    "topic": "Programming",
+    "subtopic": "Programming in C",
+    "conceptLabel": "Pointers and array indexing",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "What is printed by the following ANSI C program?\n```\n#include<stdio.h>\nint main(int argc, char *argv[])\n{\n    int x = 1, z[2] = {10, 11};\n    int *p = NULL;\n    p = &x;\n    *p = 10;\n    p = &z[1];\n    *(&z[0] + 1) += 3;\n    printf(\"%d, %d, %d\\n\", x, z[0], z[1]);\n    return 0;\n}\n```",
+    "options": [
+      "1, 10, 11",
+      "1, 10, 14",
+      "10, 14, 11",
+      "10, 10, 14"
+    ],
+    "explanation": "The first pointer assignment changes the scalar to ten. Adding one to the first array element's address refers to the second element, which increases from eleven to fourteen; the first array element is unaffected.",
+    "sourceHint": "GATE CSE 2022 · Q21 · p.17",
+    "source": {
+      "year": 2022,
+      "questionNumber": 21,
+      "page": 17
+    },
+    "correctAnswers": [
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q18",
+    "subject": "Programming and Data Structures",
+    "topic": "Programming",
+    "subtopic": "Programming in C",
+    "conceptLabel": "Integer division and loops",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Consider the following C program:\n```\n#include <stdio.h>\nint main(){\n    int a = 6;\n    int b = 0;\n    while(a < 10) {\n        a = a / 12 + 1;\n        a += b;}\n    printf(\"%d\", a);\n    return 0;}\n```\nWhich one of the following statements is CORRECT?",
+    "options": [
+      "The program prints 9 as output",
+      "The program prints 10 as output",
+      "The program gets stuck in an infinite loop",
+      "The program prints 6 as output"
+    ],
+    "explanation": "Integer division turns the first loop update into one. The zero-valued second variable does not alter it. Each later iteration again gives one, so the loop condition never becomes false.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q18 · p.12",
+    "source": {
+      "year": 2024,
+      "questionNumber": 18,
+      "page": 12,
+      "set": 1
+    },
+    "correctAnswers": [
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q19",
+    "subject": "Programming and Data Structures",
+    "topic": "Programming",
+    "subtopic": "Recursion",
+    "conceptLabel": "Recursive output order",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Consider the following C program:\n```\n#include <stdio.h>\nvoid fX();\nint main(){\n    fX();\n    return 0;}\n\nvoid fX(){\n    char a;\n    if((a=getchar()) != '\\n')\n        fX();\n    if(a != '\\n')\n        putchar(a);}\n```\nAssume that the input to the program from the command line is 1234 followed by a newline character. Which one of the following statements is CORRECT?",
+    "options": [
+      "The program will not terminate",
+      "The program will terminate with no output",
+      "The program will terminate with 4321 as output",
+      "The program will terminate with 1234 as output"
+    ],
+    "explanation": "Each call reads one character before recursing. The newline ends recursion without printing; the earlier calls then print their own characters while unwinding, reversing the input.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q19 · p.13",
+    "source": {
+      "year": 2024,
+      "questionNumber": 19,
+      "page": 13,
+      "set": 1
+    },
+    "correctAnswers": [
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q33",
+    "subject": "Programming and Data Structures",
+    "topic": "Programming",
+    "subtopic": "Programming in C",
+    "conceptLabel": "Null-terminated strings",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Consider the following C function definition.\n```\nint fX(char *a){\n    char *b = a;\n    while(*b)\n        b++;\n    return b - a;}\n```\nWhich of the following statements is/are TRUE?",
+    "options": [
+      "The function call fX(\"abcd\") will always return a value",
+      "Assuming a character array c is declared as char c[] = \"abcd\" in main(), the function call fX(c) will always return a value",
+      "The code of the function will not compile",
+      "Assuming a character pointer c is declared as char *c = \"abcd\" in main(), the function call fX(c) will always return a value"
+    ],
+    "explanation": "The pointer advances until it reaches the terminating null character, then subtraction counts the number of traversed char elements. A string literal, a character array and a pointer to a literal all provide a valid null-terminated string in the cases shown.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q33 · p.22",
+    "source": {
+      "year": 2024,
+      "questionNumber": 33,
+      "page": 22,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A",
+      "B",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set2-q45",
+    "subject": "Programming and Data Structures",
+    "topic": "Data Structures",
+    "subtopic": "Stacks",
+    "conceptLabel": "Constant-time minimum stack",
+    "type": "MSQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "Consider a stack data structure into which we can PUSH and POP records. Assume that each record pushed in the stack has a positive integer key and that all keys are distinct.\nWe wish to augment the stack data structure with an O(1) time MIN operation that returns a pointer to the record with smallest key present in the stack\n1) without deleting the corresponding record, and\n2) without increasing the complexities of the standard stack operations.\nWhich one or more of the following approach(es) can achieve it?",
+    "options": [
+      "Keep with every record in the stack, a pointer to the record with the smallest key below it.",
+      "Keep a pointer to the record with the smallest key in the stack.",
+      "Keep an auxiliary array in which the key values of the records in the stack are maintained in sorted order.",
+      "Keep a Min-Heap in which the key values of the records in the stack are maintained."
+    ],
+    "explanation": "Store the previous minimum pointer alongside each pushed record. Comparing the new key with the previous minimum gives constant-time push; popping restores the previous minimum without searching or maintaining a sorted structure.",
+    "sourceHint": "GATE CSE 2025, Set 2 · Q45 · p.34",
+    "source": {
+      "year": 2025,
+      "questionNumber": 45,
+      "page": 34,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set1-q39",
+    "subject": "Programming and Data Structures",
+    "topic": "Data Structures",
+    "subtopic": "Linked lists",
+    "conceptLabel": "Recursive list length",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Easy",
+    "stem": "Consider the following code snippet in C language that computes the number of nodes in a non-empty singly linked list pointed to by the pointer variable head.\n```\nstruct node{\n    int elt;\n    struct node *next;\n};\n\nint getListSize (struct node *head)\n{\n    if( E1 ) return 1;\n    return E2;\n}\n```\nWhich one of the following options gives the correct replacements for the expressions E1 and E2?",
+    "options": [
+      "E1: head == NULL\nE2: 1 + getListSize(head)",
+      "E1: head->next == NULL\nE2: 1 + getListSize(head->next)",
+      "E1: head == NULL\nE2: 1 + getListSize(head->next)",
+      "E1: head->next == NULL\nE2: 1 + getListSize(head)"
+    ],
+    "explanation": "A nonempty list ends at a node whose next pointer is null; that final node contributes one. Otherwise add one for the current node and recursively count the remaining suffix.",
+    "sourceHint": "GATE CSE 2026, Set 1 · Q39 · p.28",
+    "source": {
+      "year": 2026,
+      "questionNumber": 39,
+      "page": 28,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q19",
+    "subject": "Programming and Data Structures",
+    "topic": "Programming",
+    "subtopic": "Programming in C",
+    "conceptLabel": "Scope and redeclaration",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Consider the following three ANSI-C programs, P1, P2, and P3.\n```\nP1\n#include <stdio.h>\nint a=5;\nint main(){\n    int a=7;\n    return(0);\n}\n\nP2\n#include <stdio.h>\nint main(){\n    int a=5;\n    int a=7;\n    return(0);\n}\n\nP3\n#include <stdio.h>\nint main(){\n    int a=5;\n    float a=7;\n    return(0);\n}\n```\nWhich one of the following statements is true?",
+    "options": [
+      "Only P1 will compile without any error",
+      "Only P2 will compile without any error",
+      "Only P3 will compile without any error",
+      "All three programs P1, P2, and P3 will compile without any error"
+    ],
+    "explanation": "A block-scope variable can hide an outer file-scope declaration. Two definitions in the same block cannot define the same ordinary identifier, regardless of whether their types agree.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q19 · p.16",
+    "source": {
+      "year": 2026,
+      "questionNumber": 19,
+      "page": 16,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2022-q23",
+    "subject": "Theory of Computation",
+    "topic": "Turing Machines",
+    "subtopic": "Undecidability",
+    "conceptLabel": "Recognisability and decidability",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Which of the following statements is/are TRUE?",
+    "options": [
+      "Every subset of a recursively enumerable language is recursive.",
+      "If a language L and its complement L̅ are both recursively enumerable, then L must be recursive.",
+      "Complement of a context-free language must be recursive.",
+      "If L₁ and L₂ are regular, then L₁ ∩ L₂ must be deterministic context-free."
+    ],
+    "explanation": "If a language and its complement are recognisable, dovetail their recognisers to decide membership. Context-free languages are decidable, hence their complements are too. Intersecting regular languages stays regular and thus deterministic context-free.",
+    "sourceHint": "GATE CSE 2022 · Q23 · p.19",
+    "source": {
+      "year": 2022,
+      "questionNumber": 23,
+      "page": 19
+    },
+    "correctAnswers": [
+      "B",
+      "C",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2022-q46",
+    "subject": "Theory of Computation",
+    "topic": "Turing Machines",
+    "subtopic": "Undecidability",
+    "conceptLabel": "Undecidable language properties",
+    "type": "MSQ",
+    "marks": 2,
+    "difficulty": "Hard",
+    "stem": "Which of the following is/are undecidable?",
+    "options": [
+      "Given two Turing machines M₁ and M₂, decide if L(M₁) = L(M₂).",
+      "Given a Turing machine M, decide if L(M) is regular.",
+      "Given a Turing machine M, decide if M accepts all strings.",
+      "Given a Turing machine M, decide if M takes more than 1073 steps on every string."
+    ],
+    "explanation": "Equality, regularity and universality of Turing-machine languages are undecidable. A fixed finite step bound is different: only finitely many input prefixes can be observed within that bound, so bounded simulations decide the last property.",
+    "sourceHint": "GATE CSE 2022 · Q46 · p.31",
+    "source": {
+      "year": 2022,
+      "questionNumber": 46,
+      "page": 31
+    },
+    "correctAnswers": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q23",
+    "subject": "Theory of Computation",
+    "topic": "Regular Languages",
+    "subtopic": "Finite automata",
+    "conceptLabel": "Closure under complement",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Let L₁, L₂ be two regular languages and L₃ a language which is not regular. Which of the following statements is/are always TRUE?",
+    "options": [
+      "L₁ = L₂ if and only if L₁ ∩ L̅₂ = ϕ",
+      "L₁ ∪ L₃ is not regular",
+      "L̅₃ is not regular",
+      "L̅₁ ∪ L̅₂ is regular"
+    ],
+    "explanation": "Regular languages are closed under complement and union, so the union of two regular complements is regular. The complement of a nonregular language cannot be regular, since complementing it again would contradict nonregularity.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q23 · p.16",
+    "source": {
+      "year": 2024,
+      "questionNumber": 23,
+      "page": 16,
+      "set": 1
+    },
+    "correctAnswers": [
+      "C",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set1-q28",
+    "subject": "Theory of Computation",
+    "topic": "Regular Languages",
+    "subtopic": "Finite automata",
+    "conceptLabel": "NFA to DFA state bound",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "A regular language L is accepted by a non-deterministic finite automaton (NFA) with n states. Which of the following statement(s) is/are FALSE?",
+    "options": [
+      "L may have an accepting NFA with < n states.",
+      "L may have an accepting DFA with < n states.",
+      "There exists a DFA with ≤ 2ⁿ states that accepts L.",
+      "Every DFA that accepts L has > 2ⁿ states."
+    ],
+    "explanation": "Subset construction uses at most one state per subset of the NFA state set, giving an upper bound of 2^n. There is no requirement that the original NFA be minimal, and some equivalent DFAs can be smaller.",
+    "sourceHint": "GATE CSE 2025, Set 1 · Q28 · p.28",
+    "source": {
+      "year": 2025,
+      "questionNumber": 28,
+      "page": 28,
+      "set": 1
+    },
+    "correctAnswers": [
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set2-q24",
+    "subject": "Theory of Computation",
+    "topic": "Context-Free Languages",
+    "subtopic": "Push-down automata",
+    "conceptLabel": "Deterministic pushdown automata",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Which ONE of the following languages is accepted by a deterministic pushdown automaton?",
+    "options": [
+      "Any regular language.",
+      "Any context-free language.",
+      "Any language accepted by a non-deterministic pushdown automaton.",
+      "Any decidable language."
+    ],
+    "explanation": "A DPDA can simulate a DFA without using its stack, so every regular language is deterministic context-free. Nondeterministic PDAs recognise additional context-free languages not accepted by any DPDA.",
+    "sourceHint": "GATE CSE 2025, Set 2 · Q24 · p.20",
+    "source": {
+      "year": 2025,
+      "questionNumber": 24,
+      "page": 20,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set2-q25",
+    "subject": "Theory of Computation",
+    "topic": "Context-Free Languages",
+    "subtopic": "Context-free grammars",
+    "conceptLabel": "CFG emptiness",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Let G₁, G₂ be Context Free Grammars (CFGs) and R be a regular expression. For a grammar G, let L(G) denote the language generated by G.\nWhich ONE among the following questions is decidable?",
+    "options": [
+      "Is L(G₁) = L(G₂)?",
+      "Is L(G₁) ∩ L(G₂) = ∅?",
+      "Is L(G₁) = L(R)?",
+      "Is L(G₁) = ∅?"
+    ],
+    "explanation": "Emptiness is decidable by checking which nonterminals can derive terminal strings and whether the start symbol is among them. Equality and intersection emptiness for arbitrary CFGs are undecidable, as is general CFG equivalence to a regular language supplied as input.",
+    "sourceHint": "GATE CSE 2025, Set 2 · Q25 · p.21",
+    "source": {
+      "year": 2025,
+      "questionNumber": 25,
+      "page": 21,
+      "set": 2
+    },
+    "correctAnswers": [
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set2-q30",
+    "subject": "Theory of Computation",
+    "topic": "Context-Free Languages",
+    "subtopic": "Context-free grammars",
+    "conceptLabel": "Closure properties",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Consider the two lists List I and List II given below:\n```\nList I                      List II\n(i) Context free languages  (a) Closed under union\n(ii) Recursive languages    (b) Not closed under complementation\n(iii) Regular languages     (c) Closed under intersection\n```\nFor matching of items in List I with those in List II, which of the following option(s) is/are CORRECT?",
+    "options": [
+      "(i) – (a), (ii) – (b), and (iii) – (c)",
+      "(i) – (b), (ii) – (a), and (iii) – (c)",
+      "(i) – (b), (ii) – (c), and (iii) – (a)",
+      "(i) – (a), (ii) – (c), and (iii) – (b)"
+    ],
+    "explanation": "Context-free languages are not closed under complement. Recursive and regular languages are closed under both union and intersection, making the two corresponding matchings valid.",
+    "sourceHint": "GATE CSE 2025, Set 2 · Q30 · p.24",
+    "source": {
+      "year": 2025,
+      "questionNumber": 30,
+      "page": 24,
+      "set": 2
+    },
+    "correctAnswers": [
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set1-q51",
+    "subject": "Theory of Computation",
+    "topic": "Regular Languages",
+    "subtopic": "Finite automata",
+    "conceptLabel": "Intersection and regularity",
+    "type": "MSQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "Let L₁ and L₂ be two languages over a finite alphabet, such that L₁ ∩ L₂ and L₂ are regular languages.\nWhich of the following statements is/are always true?",
+    "options": [
+      "L₁ is regular",
+      "L₁ ∪ L₂ is regular",
+      "L̅₂ is context-free",
+      "L₁ is context-free"
+    ],
+    "explanation": "Choosing the second language empty shows why a regular intersection cannot constrain the first language. The second language is given to be regular and must therefore be context-free; neither the first language nor their union is guaranteed regular.",
+    "sourceHint": "GATE CSE 2026, Set 1 · Q51 · p.39",
+    "source": {
+      "year": 2026,
+      "questionNumber": 51,
+      "page": 39,
+      "set": 1
+    },
+    "correctAnswers": [
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q13",
+    "subject": "Theory of Computation",
+    "topic": "Turing Machines",
+    "subtopic": "Turing machines",
+    "conceptLabel": "Decider definition",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Which one of the following statements is equivalent to the following assertion?\nTuring machine M decides the language L ⊆ {0,1}*",
+    "options": [
+      "Turing machine M halts on all input strings in {0,1}*",
+      "Turing machine M accepts all input strings in L",
+      "Turing machine M rejects all input strings in {0,1}* − L",
+      "Turing machine M accepts all input strings in L and rejects all input strings in {0,1}* − L"
+    ],
+    "explanation": "A decider accepts every member and explicitly rejects every nonmember. Thus it halts on all inputs and recognises exactly the intended language, unlike a recogniser that may loop on nonmembers.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q13 · p.12",
+    "source": {
+      "year": 2026,
+      "questionNumber": 13,
+      "page": 12,
+      "set": 2
+    },
+    "correctAnswers": [
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q29",
+    "subject": "Theory of Computation",
+    "topic": "Context-Free Languages",
+    "subtopic": "Context-free grammars",
+    "conceptLabel": "Grammar ambiguity",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Which of the following grammars is/are ambiguous?",
+    "options": [
+      "S → aSb | ϵ",
+      "E → E + E | E * E | id",
+      "S → aS | Sa | ϵ",
+      "S → aS | ϵ"
+    ],
+    "explanation": "The arithmetic grammar permits different parse trees through competing operator groupings. The grammar that adds a symbol on either side can derive the same string through two distinct production choices. The other grammars have a unique nesting or growth pattern.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q29 · p.22",
+    "source": {
+      "year": 2026,
+      "questionNumber": 29,
+      "page": 22,
+      "set": 2
+    },
+    "correctAnswers": [
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2022-q27",
+    "subject": "Engineering Mathematics",
+    "topic": "Discrete Mathematics",
+    "subtopic": "Monoids and groups",
+    "conceptLabel": "Group commutativity",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Which of the following statements is/are TRUE for a group G ?",
+    "options": [
+      "If for all x,y ∈ G, (xy)² = x²y², then G is commutative.",
+      "If for all x ∈ G, x² = 1, then G is commutative. Here, 1 is the identity element of G.",
+      "If the order of G is 2, then G is commutative.",
+      "If G is commutative, then a subgroup of G need not be commutative."
+    ],
+    "explanation": "Expanding the square of a product and cancelling proves commutativity under the first condition. If every element is self-inverse, the inverse of a product reverses the order but equals the product itself. A group of order two is cyclic, and subgroups of abelian groups remain abelian.",
+    "sourceHint": "GATE CSE 2022 · Q27 · p.21",
+    "source": {
+      "year": 2022,
+      "questionNumber": 27,
+      "page": 21
+    },
+    "correctAnswers": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q11",
+    "subject": "Engineering Mathematics",
+    "topic": "Calculus",
+    "subtopic": "Continuity and differentiability",
+    "conceptLabel": "Differentiability of a maximum",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Let f: ℝ → ℝ be a function such that f(x) = max{x,x³}, x ∈ ℝ, where ℝ is the set of all real numbers. The set of all points where f(x) is NOT differentiable is",
+    "options": [
+      "{−1,1,2}",
+      "{−2,−1,1}",
+      "{0,1}",
+      "{−1,0,1}"
+    ],
+    "explanation": "The line and cubic meet at minus one, zero and one. At every meeting point the branch that supplies the maximum changes and the two derivatives differ, so differentiability fails at precisely those three points.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q11 · p.8",
+    "source": {
+      "year": 2024,
+      "questionNumber": 11,
+      "page": 8,
+      "set": 1
+    },
+    "correctAnswers": [
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q12",
+    "subject": "Engineering Mathematics",
+    "topic": "Linear Algebra",
+    "subtopic": "Eigenvalues and eigenvectors",
+    "conceptLabel": "Product of eigenvalues",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "The product of all eigenvalues of the matrix\n```\n[ 1  2  3 ]\n[ 4  5  6 ]\n[ 7  8  9 ]\n```\nis",
+    "options": [
+      "−1",
+      "0",
+      "1",
+      "2"
+    ],
+    "explanation": "The rows are linearly dependent: the middle row is the average of the outer rows. The determinant is zero, and the product of all eigenvalues equals the determinant.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q12 · p.8",
+    "source": {
+      "year": 2024,
+      "questionNumber": 12,
+      "page": 8,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q27",
+    "subject": "Engineering Mathematics",
+    "topic": "Probability and Statistics",
+    "subtopic": "Conditional probability and Bayes theorem",
+    "conceptLabel": "Probability identities",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Let A and B be two events in a probability space with P(A) = 0.3, P(B) = 0.5, and P(A∩B) = 0.1. Which of the following statements is/are TRUE?",
+    "options": [
+      "The two events A and B are independent",
+      "P(A∪B) = 0.7",
+      "P(A∩Bᶜ) = 0.2, where Bᶜ is the complement of the event B",
+      "P(Aᶜ ∩ Bᶜ) = 0.4, where Aᶜ and Bᶜ are the complements of the events A and B, respectively"
+    ],
+    "explanation": "The union probability is 0.3 + 0.5 - 0.1 = 0.7. Removing the overlap from the first event leaves probability 0.2. The events are not independent because 0.3 times 0.5 is not 0.1.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q27 · p.18",
+    "source": {
+      "year": 2024,
+      "questionNumber": 27,
+      "page": 18,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q51",
+    "subject": "Engineering Mathematics",
+    "topic": "Discrete Mathematics",
+    "subtopic": "Graphs: connectivity, matching, colouring",
+    "conceptLabel": "Chromatic number",
+    "type": "MSQ",
+    "marks": 2,
+    "difficulty": "Hard",
+    "stem": "The chromatic number of a graph is the minimum number of colours used in a proper colouring of the graph. Let G be any graph with n vertices and chromatic number k. Which of the following statements is/are always TRUE?",
+    "options": [
+      "G contains a complete subgraph with k vertices",
+      "G contains an independent set of size at least n/k",
+      "G contains at least k(k − 1)/2 edges",
+      "G contains a vertex of degree at least k"
+    ],
+    "explanation": "A proper k-colouring partitions the vertices into k independent sets; one has at least n/k vertices. A vertex-minimal k-chromatic subgraph has minimum degree at least k-1 and at least k vertices, giving at least k(k-1)/2 edges. A k-clique and a degree of k are not necessary.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q51 · p.32",
+    "source": {
+      "year": 2024,
+      "questionNumber": 51,
+      "page": 32,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q12",
+    "subject": "Engineering Mathematics",
+    "topic": "Discrete Mathematics",
+    "subtopic": "Propositional and first-order logic",
+    "conceptLabel": "Implication",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Let p and q be the following propositions:\np: Fail grade can be given.\nq: Student scores more than 50% marks.\nConsider the statement: “Fail grade cannot be given when student scores more than 50% marks.”\nWhich one of the following is the CORRECT representation of the above statement in propositional logic?",
+    "options": [
+      "q → ¬p",
+      "q → p",
+      "p → q",
+      "¬p → q"
+    ],
+    "explanation": "Translate the condition after 'when' into the antecedent and the prohibited outcome into a negated consequent. Reversing the implication would express a stronger and different statement.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q12 · p.9",
+    "source": {
+      "year": 2024,
+      "questionNumber": 12,
+      "page": 9,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set2-q42",
+    "subject": "Engineering Mathematics",
+    "topic": "Discrete Mathematics",
+    "subtopic": "Partial orders and lattices",
+    "conceptLabel": "Pointwise order",
+    "type": "MSQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "Let ℱ be the set of all functions from {1,…,n} to {0,1}. Define the binary relation ≼ on ℱ as follows:\n∀f,g ∈ ℱ, f ≼ g if and only if ∀x ∈ {1,…,n}, f(x) ≤ g(x), where 0 ≤ 1.\nWhich of the following statement(s) is/are TRUE?",
+    "options": [
+      "≼ is a symmetric relation",
+      "(ℱ,≼) is a partial order",
+      "(ℱ,≼) is a lattice",
+      "≼ is an equivalence relation"
+    ],
+    "explanation": "Pointwise comparison of binary-valued functions is reflexive, antisymmetric and transitive. A pointwise minimum and maximum supply meet and join for every pair; symmetry does not hold in general.",
+    "sourceHint": "GATE CSE 2025, Set 2 · Q42 · p.31",
+    "source": {
+      "year": 2025,
+      "questionNumber": 42,
+      "page": 31,
+      "set": 2
+    },
+    "correctAnswers": [
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set1-q20",
+    "subject": "Engineering Mathematics",
+    "topic": "Linear Algebra",
+    "subtopic": "Systems of linear equations",
+    "conceptLabel": "Null space and singularity",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Let n > 1. Consider an n×n matrix M with its elements from ℝ. Let the vector (0,1,0,0,…,0) ∈ ℝⁿ be in the null space of M.\nWhich of the following options is/are always correct?",
+    "options": [
+      "Determinant of M is 1",
+      "Determinant of M is 0",
+      "Rank of M is 1",
+      "There are at least two non-zero vectors in the null space of M"
+    ],
+    "explanation": "A nonzero null vector makes a square matrix singular, so its determinant vanishes. Multiplying that vector by any nonzero scalar produces another nonzero null vector; the exact rank is not determined.",
+    "sourceHint": "GATE CSE 2026, Set 1 · Q20 · p.16",
+    "source": {
+      "year": 2026,
+      "questionNumber": 20,
+      "page": 16,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q14",
+    "subject": "Engineering Mathematics",
+    "topic": "Probability and Statistics",
+    "subtopic": "Uniform, normal and exponential distributions",
+    "conceptLabel": "Recognising a normal distribution",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "The probability density function f(x) of a random variable X which takes real values is\nf(x) = 1/(3√(2π)) exp(−x²/18),    x ∈ (−∞,+∞)\nWhich one of the following statements is correct about the random variable X ?",
+    "options": [
+      "X is an exponential random variable",
+      "X is a normal random variable",
+      "X is a Poisson random variable",
+      "X is a uniform random variable"
+    ],
+    "explanation": "The density has the Gaussian form with mean zero and standard deviation three. Its support is the full real line and the exponent is quadratic rather than linear.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q14 · p.12",
+    "source": {
+      "year": 2026,
+      "questionNumber": 14,
+      "page": 12,
+      "set": 2
+    },
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q27",
+    "subject": "Engineering Mathematics",
+    "topic": "Calculus",
+    "subtopic": "Integration",
+    "conceptLabel": "Symmetric integration",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "For a real number a, let I(a) = ∫₋₁¹ (3x² − ax + 1) dx. Which of the following statements is/are true?",
+    "options": [
+      "The value of I(a) is independent of the value of a",
+      "The value of I(a) can vary with the value of a",
+      "There exists a ∈ (−∞,+∞) such that I(a) is a positive real number",
+      "There exists a ∈ (−∞,+∞) such that I(a) is a negative real number"
+    ],
+    "explanation": "The odd term integrates to zero over symmetric limits. The remaining even integrand is positive everywhere, so the integral is positive regardless of the parameter.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q27 · p.21",
+    "source": {
+      "year": 2026,
+      "questionNumber": 27,
+      "page": 21,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set1-q14",
+    "subject": "Operating System",
+    "topic": "Memory and Files",
+    "subtopic": "Virtual memory",
+    "conceptLabel": "Virtual pages",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Consider a demand paging memory management system with 32-bit logical address, 20-bit physical address, and page size of 2048 bytes. Assuming that the memory is byte addressable, what is the maximum number of entries in the page table?",
+    "options": [
+      "2²¹",
+      "2²⁰",
+      "2²²",
+      "2²⁴"
+    ],
+    "explanation": "A 2048-byte page uses 11 offset bits. A 32-bit virtual address therefore has 21 page-number bits, giving at most 2^21 entries in a conventional full page table.",
+    "sourceHint": "GATE CSE 2025, Set 1 · Q14 · p.14",
+    "source": {
+      "year": 2025,
+      "questionNumber": 14,
+      "page": 14,
+      "set": 1
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q40",
+    "subject": "Operating System",
+    "topic": "Processes and Concurrency",
+    "subtopic": "Concurrency and synchronization",
+    "conceptLabel": "Atomic interleavings",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "Consider the following two threads T1 and T2 that update two shared variables a and b. Assume that initially a = b = 1. Though context switching between threads can happen at any time, each statement of T1 or T2 is executed atomically without interruption.\n```\nT1             T2\na = a + 1;     b = 2 * b;\nb = b + 1;     a = 2 * a;\n```\nWhich one of the following options lists all the possible combinations of values of a and b after both T1 and T2 finish execution?",
+    "options": [
+      "(a = 4, b = 4); (a = 3, b = 3); (a = 4, b = 3)",
+      "(a = 3, b = 4); (a = 4, b = 3); (a = 3, b = 3)",
+      "(a = 4, b = 4); (a = 4, b = 3); (a = 3, b = 4)",
+      "(a = 2, b = 2); (a = 2, b = 3); (a = 3, b = 4)"
+    ],
+    "explanation": "Each variable is incremented and doubled exactly once, so each ends at either 3 or 4. The combination where a is 3 and b is 4 would require contradictory ordering of the two threads' statements. The other three combinations are possible.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q40 · p.26",
+    "source": {
+      "year": 2024,
+      "questionNumber": 40,
+      "page": 26,
+      "set": 1
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set1-q13",
+    "subject": "Compiler Design",
+    "topic": "Optimisation",
+    "subtopic": "Liveness analysis",
+    "conceptLabel": "Register allocation",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Which ONE of the following techniques used in compiler code optimization uses live variable analysis?",
+    "options": [
+      "Run-time function call management",
+      "Register assignment to variables",
+      "Strength reduction",
+      "Constant folding"
+    ],
+    "explanation": "Live-variable information reveals which values will be used later and which are simultaneously live. Register allocation uses this information to avoid assigning interfering values to the same register.",
+    "sourceHint": "GATE CSE 2025, Set 1 · Q13 · p.13",
+    "source": {
+      "year": 2025,
+      "questionNumber": 13,
+      "page": 13,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set1-q46",
+    "subject": "Compiler Design",
+    "topic": "Front End",
+    "subtopic": "Parsing",
+    "conceptLabel": "FIRST and FOLLOW",
+    "type": "MSQ",
+    "marks": 2,
+    "difficulty": "Easy",
+    "stem": "Which of the following statement(s) is/are TRUE while computing First and Follow during top down parsing by a compiler?",
+    "options": [
+      "For a production A → ϵ, ϵ will be added to First(A).",
+      "If there is any input right end marker, it will be added to First(S), where S is the start symbol.",
+      "For a production A → ϵ, ϵ will be added to Follow(A).",
+      "If there is any input right end marker, it will be added to Follow(S), where S is the start symbol."
+    ],
+    "explanation": "An epsilon production contributes epsilon to FIRST. FOLLOW sets contain possible succeeding terminals and never epsilon; the end marker initially belongs to FOLLOW of the start symbol.",
+    "sourceHint": "GATE CSE 2025, Set 1 · Q46 · p.46",
+    "source": {
+      "year": 2025,
+      "questionNumber": 46,
+      "page": 46,
+      "set": 1
+    },
+    "correctAnswers": [
+      "A",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set2-q21",
+    "subject": "Compiler Design",
+    "topic": "Runtime and Code Generation",
+    "subtopic": "Intermediate code generation",
+    "conceptLabel": "Backpatching",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Consider the following statements about the use of backpatching in a compiler for intermediate code generation:\n(I) Backpatching can be used to generate code for Boolean expression in one pass.\n(II) Backpatching can be used to generate code for flow-of-control statements in one pass.\nWhich ONE of the following options is CORRECT?",
+    "options": [
+      "Only (I) is correct.",
+      "Only (II) is correct.",
+      "Both (I) and (II) are correct.",
+      "Neither (I) nor (II) is correct."
+    ],
+    "explanation": "Emit jumps with unresolved targets and maintain lists of instructions to fill once their destination becomes known. This permits single-pass generation for short-circuit Boolean expressions and control-flow constructs.",
+    "sourceHint": "GATE CSE 2025, Set 2 · Q21 · p.18",
+    "source": {
+      "year": 2025,
+      "questionNumber": 21,
+      "page": 18,
+      "set": 2
+    },
+    "correctAnswers": [
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set1-q27",
+    "subject": "Compiler Design",
+    "topic": "Front End",
+    "subtopic": "Lexical analysis",
+    "conceptLabel": "Lexical versus semantic errors",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Consider the following C statements:\n```\nchar *str1 = \"Hello;    /* Statement S1 */\nchar *str2 = \"Hello;\";  /* Statement S2 */\nint *str3 = \"Hello\";   /* Statement S3 */\n```\nWhich of the following options is/are correct?",
+    "options": [
+      "S1 and S2 have syntactic errors",
+      "S2 has a lexical error and S3 has a syntactic error",
+      "S1 has a lexical error and S3 has a semantic error",
+      "S1 has a syntactic error and S3 has a semantic error"
+    ],
+    "explanation": "An unterminated string literal cannot form a valid token. A properly terminated literal can contain a semicolon. Assigning a character-string pointer to an incompatible integer-pointer type is a type-system issue.",
+    "sourceHint": "GATE CSE 2026, Set 1 · Q27 · p.21",
+    "source": {
+      "year": 2026,
+      "questionNumber": 27,
+      "page": 21,
+      "set": 1
+    },
+    "correctAnswers": [
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set1-q16",
+    "subject": "Computer Networks",
+    "topic": "Fundamentals",
+    "subtopic": "Principles of layering",
+    "conceptLabel": "Layer responsibilities",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Identify the ONE CORRECT matching between the OSI layers and their corresponding functionalities as shown.\n```\nOSI Layers         Functionalities\n(a) Network layer  (I) Packet routing\n(b) Transport layer (II) Framing and error handling\n(c) Datalink layer (III) Host to host communication\n```",
+    "options": [
+      "(a)-(I), (b)-(II), (c)-(III)",
+      "(a)-(I), (b)-(III), (c)-(II)",
+      "(a)-(II), (b)-(I), (c)-(III)",
+      "(a)-(III), (b)-(II), (c)-(I)"
+    ],
+    "explanation": "Routing belongs to the network layer, framing and link-level error handling to the data-link layer, and end-to-end host communication to the transport layer.",
+    "sourceHint": "GATE CSE 2025, Set 1 · Q16 · p.16",
+    "source": {
+      "year": 2025,
+      "questionNumber": 16,
+      "page": 16,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set2-q17",
+    "subject": "Computer Networks",
+    "topic": "Network Layer",
+    "subtopic": "Distance vector routing",
+    "conceptLabel": "Routing algorithms",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Consider the routing protocols given in List I and the names given in List II:\n```\nList I                    List II\n(i) Distance vector routing  (a) Bellman-Ford\n(ii) Link state routing      (b) Dijkstra\n```\nFor matching of items in List I with those in List II, which ONE of the following options is CORRECT?",
+    "options": [
+      "(i) – (a) and (ii) – (b)",
+      "(i) – (a) and (ii) – (a)",
+      "(i) – (b) and (ii) – (a)",
+      "(i) – (b) and (ii) – (b)"
+    ],
+    "explanation": "Distance-vector routing uses the Bellman-Ford recurrence over neighbours; link-state routing builds a topology view and computes shortest paths using Dijkstra's algorithm.",
+    "sourceHint": "GATE CSE 2025, Set 2 · Q17 · p.15",
+    "source": {
+      "year": 2025,
+      "questionNumber": 17,
+      "page": 15,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set1-q37",
+    "subject": "Computer Organization and Architecture",
+    "topic": "Instructions and Processor Design",
+    "subtopic": "Instruction set",
+    "conceptLabel": "Instruction encoding",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Easy",
+    "stem": "A processor has 64 general-purpose registers and 50 distinct instruction types. An instruction is encoded in 32-bits. What is the maximum number of bits that can be used to store the immediate operand for the given instruction?\n```\nADD R1, #25    // R1 = R1 + 25\n```",
+    "options": [
+      "16",
+      "20",
+      "22",
+      "24"
+    ],
+    "explanation": "Fifty instruction kinds require six opcode bits and sixty-four registers require six register bits. With one encoded register field, the remaining twenty bits can contain the immediate value.",
+    "sourceHint": "GATE CSE 2025, Set 1 · Q37 · p.37",
+    "source": {
+      "year": 2025,
+      "questionNumber": 37,
+      "page": 37,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set2-q28",
+    "subject": "Computer Organization and Architecture",
+    "topic": "Instructions and Processor Design",
+    "subtopic": "Instruction set",
+    "conceptLabel": "ISA versus implementation",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Which of the following is/are part of an Instruction Set Architecture of a processor?",
+    "options": [
+      "The size of the cache memory",
+      "The clock frequency of the processor",
+      "The number of cache memory levels",
+      "The total number of registers"
+    ],
+    "explanation": "The register count is part of the programmer-visible architecture. Cache capacities, number of cache levels and clock frequency are implementation choices, not necessarily exposed in the ISA.",
+    "sourceHint": "GATE CSE 2025, Set 2 · Q28 · p.22",
+    "source": {
+      "year": 2025,
+      "questionNumber": 28,
+      "page": 22,
+      "set": 2
+    },
+    "correctAnswers": [
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set1-q15",
+    "subject": "Computer Organization and Architecture",
+    "topic": "Instructions and Processor Design",
+    "subtopic": "Instruction set",
+    "conceptLabel": "Load-store architecture",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Consider a processor P whose instruction set architecture is the load-store architecture. The instruction format is such that the first operand of any instruction is the destination operand.\nWhich one of the following sequences of instructions corresponds to the high-level language statement Z = X + Y ?\nNote: X, Y, and Z are memory operands. R0, R1, and R2 are registers.",
+    "options": [
+      "ADD Z, X, Y",
+      "LOAD R0, X\nADD Z, R0, Y",
+      "ADD R0, X, Y\nSTORE Z, R0",
+      "LOAD R0, X\nLOAD R1, Y\nADD R2, R0, R1\nSTORE Z, R2"
+    ],
+    "explanation": "Only loads and stores touch memory. Both operands must first enter registers; addition then operates on registers and the result is stored back to memory.",
+    "sourceHint": "GATE CSE 2026, Set 1 · Q15 · p.12",
+    "source": {
+      "year": 2026,
+      "questionNumber": 15,
+      "page": 12,
+      "set": 1
+    },
+    "correctAnswers": [
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set1-q38",
+    "subject": "Computer Organization and Architecture",
+    "topic": "Memory",
+    "subtopic": "Cache mapping",
+    "conceptLabel": "Associativity and tag bits",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "The size of the physical address space of a processor is 2³² bytes. The capacity of a cache memory unit is 2²³ bytes. The cache block size is 128 bytes. The cache memory unit can be built as a direct mapped cache or as a K-way set-associative cache, where K = 2ᴸ and L ∈ {1, 2, 3}. Let the length of the TAG field be M bits for the direct mapped cache, and N bits for the set-associative cache.\nWhich one of the following options is true?",
+    "options": [
+      "N = M + L",
+      "N = M − L",
+      "N = M + K",
+      "N = M − K"
+    ],
+    "explanation": "With fixed cache capacity and block size, making the cache 2^L-way associative reduces the number of sets by that factor. The index loses L bits while the offset is unchanged, so the tag gains L bits.",
+    "sourceHint": "GATE CSE 2026, Set 1 · Q38 · p.27",
+    "source": {
+      "year": 2026,
+      "questionNumber": 38,
+      "page": 27,
+      "set": 1
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q13",
+    "subject": "Digital Logic",
+    "topic": "Number Systems",
+    "subtopic": "Fixed-point arithmetic",
+    "conceptLabel": "Signed overflow",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Consider a system that uses 5 bits for representing signed integers in 2’s complement format. In this system, two integers A and B are represented as A=01010 and B=11010. Which one of the following operations will result in either an arithmetic overflow or an arithmetic underflow?",
+    "options": [
+      "A + B",
+      "A − B",
+      "B − A",
+      "2 * B"
+    ],
+    "explanation": "The two five-bit values represent 10 and -6, and the representable range is -16 to 15. Subtracting the negative value from the positive value gives 16, outside the range; the other results fit.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q13 · p.9",
+    "source": {
+      "year": 2024,
+      "questionNumber": 13,
+      "page": 9,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q47",
+    "subject": "Digital Logic",
+    "topic": "Boolean Algebra and Minimization",
+    "subtopic": "Algebraic technique",
+    "conceptLabel": "Majority function",
+    "type": "MSQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "Consider a Boolean expression given by F(X,Y,Z) = ∑(3,5,6,7).\nWhich of the following statements is/are CORRECT?",
+    "options": [
+      "F(X,Y,Z) = Π(0,1,2,4)",
+      "F(X,Y,Z) = XY + YZ + XZ",
+      "F(X,Y,Z) is independent of input Y",
+      "F(X,Y,Z) is independent of input X"
+    ],
+    "explanation": "The listed minterms are exactly the input assignments with at least two high bits. Their product-of-maxterms representation uses the remaining indices, and the simplified sum of pairwise products depends on all three inputs.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q47 · p.29",
+    "source": {
+      "year": 2024,
+      "questionNumber": 47,
+      "page": 29,
+      "set": 1
+    },
+    "correctAnswers": [
+      "A",
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set1-q24",
+    "subject": "Digital Logic",
+    "topic": "Boolean Algebra and Minimization",
+    "subtopic": "Algebraic technique",
+    "conceptLabel": "Majority identities",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Hard",
+    "stem": "Let X be a 3-variable Boolean function that produces output as ‘1’ when at least two of the input variables are ‘1’. Which of the following statement(s) is/are CORRECT, where a, b, c, d, e are Boolean variables?",
+    "options": [
+      "X(a,b,X(c,d,e)) = X(X(a,b,c),d,e)",
+      "X(a,b,X(a,b,c)) = X(a,b,c)",
+      "X(a,b,X(a,c,d)) = (X(a,b,a) AND X(c,d,c))",
+      "X(a,b,c) = X(a,X(a,b,c),X(a,c,c))"
+    ],
+    "explanation": "When two inputs agree, their shared value determines a majority gate; otherwise the third input determines it. Applying this rule to repeated inputs proves the two valid identities. The alternatives can be disproved by setting some inputs to opposite values.",
+    "sourceHint": "GATE CSE 2025, Set 1 · Q24 · p.24",
+    "source": {
+      "year": 2025,
+      "questionNumber": 24,
+      "page": 24,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set1-q25",
+    "subject": "Digital Logic",
+    "topic": "Number Systems",
+    "subtopic": "Number representation",
+    "conceptLabel": "Sign extension",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "The number −6 can be represented as 1010 in 4-bit 2’s complement representation. Which of the following is/are CORRECT 2’s complement representation(s) of −6?",
+    "options": [
+      "1000 1010 in 8-bits",
+      "1111 1010 in 8-bits",
+      "1000 0000 0000 1010 in 16-bits",
+      "1111 1111 1111 1010 in 16-bits"
+    ],
+    "explanation": "Widening a negative two's-complement value requires copying its sign bit into every added high-order position. Filling those positions with zeros would change the numeric value.",
+    "sourceHint": "GATE CSE 2025, Set 1 · Q25 · p.25",
+    "source": {
+      "year": 2025,
+      "questionNumber": 25,
+      "page": 25,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set1-q22",
+    "subject": "Digital Logic",
+    "topic": "Number Systems",
+    "subtopic": "Fixed-point arithmetic",
+    "conceptLabel": "Sign-magnitude overflow",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Consider the 8-bit signed integers X, Y and Z represented using the sign-magnitude form. The binary representations of X and Y are as follows:\nX: 10110100     Y: 01001100\nWhich of the following operations to compute Z result(s) in an arithmetic overflow?",
+    "options": [
+      "Z = X + Y",
+      "Z = X − Y",
+      "Z = −X + Y",
+      "Z = −X − Y"
+    ],
+    "explanation": "The magnitude fields give 52 and 76, with the first value negative. The two subtractions/additions that combine magnitudes in the same direction produce magnitude 128, exceeding the seven-bit magnitude limit of 127.",
+    "sourceHint": "GATE CSE 2026, Set 1 · Q22 · p.17",
+    "source": {
+      "year": 2026,
+      "questionNumber": 22,
+      "page": 17,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q16",
+    "subject": "Digital Logic",
+    "topic": "Boolean Algebra and Minimization",
+    "subtopic": "Algebraic technique",
+    "conceptLabel": "Complement laws",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Which one of the following options is not a property of Boolean Algebra?\nNote: + is OR operation, . is AND operation, and ’ is NOT operation",
+    "options": [
+      "a + b = b + a",
+      "a . a’ = 1",
+      "a + a’ = 1",
+      "a . b = b . a"
+    ],
+    "explanation": "A Boolean variable AND its complement is zero, while OR with its complement is one. Addition and multiplication are both commutative.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q16 · p.14",
+    "source": {
+      "year": 2026,
+      "questionNumber": 16,
+      "page": 14,
+      "set": 2
+    },
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q40",
+    "subject": "Digital Logic",
+    "topic": "Boolean Algebra and Minimization",
+    "subtopic": "Karnaugh map",
+    "conceptLabel": "Minterm pattern",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Easy",
+    "stem": "Consider the following 4-variable Boolean function\nF(A,B,C,D) = Σm(0,1,2,3,8,9,10,11)\nConsider A as MSB, D as LSB. Which one of the following options represents the minimal sum of products form for the above function?\nNote: + is OR operation, . is AND operation, ’ is NOT operation",
+    "options": [
+      "A’ + B’ + C’ + D’",
+      "B’",
+      "A’ . B’ + A . B",
+      "A’"
+    ],
+    "explanation": "All listed indices are precisely those whose second highest binary bit is zero. The other bits vary freely, so the function is the complement of that bit alone.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q40 · p.27",
+    "source": {
+      "year": 2026,
+      "questionNumber": 40,
+      "page": 27,
+      "set": 2
+    },
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q17",
+    "subject": "Algorithms",
+    "topic": "Complexity",
+    "subtopic": "Worst-case time complexity",
+    "conceptLabel": "Sortedness check",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Given an integer array of size N, we want to check if the array is sorted (in either ascending or descending order). An algorithm solves this problem by making a single pass through the array and comparing each element of the array only with its adjacent elements. The worst-case time complexity of this algorithm is",
+    "options": [
+      "both O(N) and Ω(N)",
+      "O(N) but not Ω(N)",
+      "Ω(N) but not O(N)",
+      "neither O(N) nor Ω(N)"
+    ],
+    "explanation": "In the worst case each adjacent pair must be inspected to confirm that the order is consistent across the entire array. Both the upper and lower worst-case bounds are linear.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q17 · p.11",
+    "source": {
+      "year": 2024,
+      "questionNumber": 17,
+      "page": 11,
+      "set": 1
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set1-q18",
+    "subject": "Algorithms",
+    "topic": "Graph Algorithms",
+    "subtopic": "Minimum spanning trees",
+    "conceptLabel": "MST versus shortest paths",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Let G be any undirected graph with positive edge weights, and T be a minimum spanning tree of G. For any two vertices, u and v, let d₁(u,v) and d₂(u,v) be the shortest distances between u and v in G and T, respectively. Which ONE of the options is CORRECT for all possible G, T, u and v?",
+    "options": [
+      "d₁(u,v) = d₂(u,v)",
+      "d₁(u,v) ≤ d₂(u,v)",
+      "d₁(u,v) ≥ d₂(u,v)",
+      "d₁(u,v) ≠ d₂(u,v)"
+    ],
+    "explanation": "Every tree path is a path in the original graph. The original graph may have a shorter alternative, but its shortest distance can never exceed the distance along the tree.",
+    "sourceHint": "GATE CSE 2025, Set 1 · Q18 · p.18",
+    "source": {
+      "year": 2025,
+      "questionNumber": 18,
+      "page": 18,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set2-q20",
+    "subject": "Algorithms",
+    "topic": "Searching, Sorting and Hashing",
+    "subtopic": "Searching",
+    "conceptLabel": "Comparison lower bound",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Consider an unordered list of N distinct integers.\nWhat is the minimum number of element comparisons required to find an integer in the list that is NOT the largest in the list?",
+    "options": [
+      "1",
+      "N − 1",
+      "N",
+      "2N − 1"
+    ],
+    "explanation": "Compare any two distinct elements. The smaller of the pair cannot be the maximum of the entire list, so one comparison suffices.",
+    "sourceHint": "GATE CSE 2025, Set 2 · Q20 · p.18",
+    "source": {
+      "year": 2025,
+      "questionNumber": 20,
+      "page": 18,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set2-q29",
+    "subject": "Algorithms",
+    "topic": "Graph Algorithms",
+    "subtopic": "Graph traversals",
+    "conceptLabel": "BFS and DFS properties",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Which of the following statements regarding Breadth First Search (BFS) and Depth First Search (DFS) on an undirected simple graph G is/are TRUE?",
+    "options": [
+      "A DFS tree of G is a Shortest Path tree of G.",
+      "Every non-tree edge of G with respect to a DFS tree is a forward/back edge.",
+      "If (u, v) is a non-tree edge of G with respect to a BFS tree, then the distances from the source vertex s to u and v in the BFS tree are within ±1 of each other.",
+      "Both BFS and DFS can be used to find the connected components of G."
+    ],
+    "explanation": "In an undirected DFS, non-tree edges connect ancestors and descendants. In BFS, adjacent vertices have layer numbers differing by at most one. Both traversals identify connected components, but only BFS generally yields unweighted shortest paths.",
+    "sourceHint": "GATE CSE 2025, Set 2 · Q29 · p.23",
+    "source": {
+      "year": 2025,
+      "questionNumber": 29,
+      "page": 23,
+      "set": 2
+    },
+    "correctAnswers": [
+      "B",
+      "C",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set2-q41",
+    "subject": "Algorithms",
+    "topic": "Searching, Sorting and Hashing",
+    "subtopic": "Searching",
+    "conceptLabel": "Bitonic search",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "An array A of length n with distinct elements is said to be bitonic if there is an index 1 ≤ i ≤ n such that A[1..i] is sorted in the non-decreasing order and A[i + 1..n] is sorted in the non-increasing order.\nWhich ONE of the following represents the best possible asymptotic bound for the worst-case number of comparisons by an algorithm that searches for an element in a bitonic array A?",
+    "options": [
+      "Θ(n)",
+      "Θ(1)",
+      "Θ(log² n)",
+      "Θ(log n)"
+    ],
+    "explanation": "Locate the peak by binary search, then use binary search on each monotonic portion. The sum of these logarithmic searches remains logarithmic. A monotonic array is a special case and supplies the comparison lower bound.",
+    "sourceHint": "GATE CSE 2025, Set 2 · Q41 · p.31",
+    "source": {
+      "year": 2025,
+      "questionNumber": 41,
+      "page": 31,
+      "set": 2
+    },
+    "correctAnswers": [
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q25",
+    "subject": "Algorithms",
+    "topic": "Complexity",
+    "subtopic": "Worst-case time complexity",
+    "conceptLabel": "Linear recurrences",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Which of the following can be recurrence relation(s) corresponding to an algorithm with time complexity Θ(n)?",
+    "options": [
+      "T(n) = T(n − 1) + 1,    T(1) = 1",
+      "T(n) = 2T(n/2) + 1,    T(1) = 1",
+      "T(n) = 2T(n/2) + n,    T(1) = 1",
+      "T(n) = T(n − 1) + n,    T(1) = 1"
+    ],
+    "explanation": "A recurrence that reduces its argument by one and adds a constant accumulates linear work. Two half-size recursive calls with constant additional work also yield a linear recursion tree. The other two recurrences grow as n log n and n squared.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q25 · p.20",
+    "source": {
+      "year": 2026,
+      "questionNumber": 25,
+      "page": 20,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A",
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q37",
+    "subject": "Algorithms",
+    "topic": "Graph Algorithms",
+    "subtopic": "Shortest paths",
+    "conceptLabel": "DAG shortest paths",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "Let G be a weighted directed acyclic graph with m edges and n vertices. Given G and a source vertex s in G, which one of the following options gives the worst case time complexity of the fastest algorithm to find the lengths of shortest paths from s to all vertices that are reachable from s in G?",
+    "options": [
+      "Θ(m + n)",
+      "Θ(m + n log(n))",
+      "Θ(nm)",
+      "Θ(n³)"
+    ],
+    "explanation": "Topologically sort the graph, initialize the source distance, and relax its reachable edges in topological order. The sorting and relaxation together require linear time in vertices plus edges.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q37 · p.25",
+    "source": {
+      "year": 2026,
+      "questionNumber": 37,
+      "page": 25,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2025-set1-q12",
+    "subject": "Compiler Design",
+    "topic": "Front End",
+    "subtopic": "Lexical analysis",
+    "conceptLabel": "Symbol table",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Which ONE of the following statements is FALSE regarding the symbol table?",
+    "options": [
+      "Symbol table is responsible for keeping track of the scope of variables.",
+      "Symbol table can be implemented using a binary search tree.",
+      "Symbol table is not required after the parsing phase.",
+      "Symbol table is created during the lexical analysis phase."
+    ],
+    "explanation": "Later semantic analysis, intermediate representation and code generation still need declarations, types and scope information. A symbol table is not discarded at the end of parsing.",
+    "sourceHint": "GATE CSE 2025, Set 1 · Q12 · p.12",
+    "source": {
+      "year": 2025,
+      "questionNumber": 12,
+      "page": 12,
+      "set": 1
+    },
+    "correctAnswers": [
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q14",
+    "subject": "Digital Logic",
+    "topic": "Number Systems",
+    "subtopic": "Floating-point arithmetic",
+    "conceptLabel": "IEEE 754 ordering",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "The format of a single-precision floating-point number as per the IEEE 754 standard is:\n```\nSign    Exponent    Mantissa\n(1bit)  (8 bits)    (23 bits)\n```\nChoose the largest floating-point number among the following options.",
+    "options": [
+      "```\nSign  Exponent  Mantissa\n0     0111 1111  1111 1111 1111 1111 1111 111\n```",
+      "```\nSign  Exponent  Mantissa\n0     1111 1110  1111 1111 1111 1111 1111 111\n```",
+      "```\nSign  Exponent  Mantissa\n0     1111 1111  1111 1111 1111 1111 1111 111\n```",
+      "```\nSign  Exponent  Mantissa\n0     0111 1111  0000 0000 0000 0000 0000 000\n```"
+    ],
+    "explanation": "The largest finite positive single-precision number has exponent field 254 and an all-one fraction. The all-one exponent with a nonzero fraction is NaN and is not an ordered numeric value.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q14 · p.11",
+    "source": {
+      "year": 2024,
+      "questionNumber": 14,
+      "page": 11,
+      "set": 2
+    },
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q49",
+    "subject": "Digital Logic",
+    "topic": "Number Systems",
+    "subtopic": "Number representation",
+    "conceptLabel": "Radix conversion",
+    "type": "MSQ",
+    "marks": 2,
+    "difficulty": "Easy",
+    "stem": "Which of the following is/are EQUAL to 224 in radix-5 (i.e., base-5) notation?",
+    "options": [
+      "64 in radix-10",
+      "100 in radix-8",
+      "50 in radix-16",
+      "121 in radix-7"
+    ],
+    "explanation": "The base-five value is 2 times 25 plus 2 times 5 plus 4, or 64. The matching octal and base-seven values also evaluate to 64; the hexadecimal alternative is 80.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q49 · p.34",
+    "source": {
+      "year": 2024,
+      "questionNumber": 49,
+      "page": 34,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A",
+      "B",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q31",
+    "subject": "Computer Organization and Architecture",
+    "topic": "Pipelining",
+    "subtopic": "Pipeline hazards",
+    "conceptLabel": "Register dependencies",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "An instruction format has the following structure:\nInstruction Number: Opcode destination reg, source reg-1, source reg-2\nConsider the following sequence of instructions to be executed in a pipelined processor:\n```\nI1: DIV R3, R1, R2\nI2: SUB R5, R3, R4\nI3: ADD R3, R5, R6\nI4: MUL R7, R3, R8\n```\nWhich of the following statements is/are TRUE?",
+    "options": [
+      "There is a RAW dependency on R3 between I1 and I2",
+      "There is a WAR dependency on R3 between I1 and I3",
+      "There is a RAW dependency on R3 between I2 and I3",
+      "There is a WAW dependency on R3 between I3 and I4"
+    ],
+    "explanation": "The first instruction produces the register consumed by the second, giving a true RAW dependency. The first and third both write that register, so their relationship is WAW, not WAR; the other claims identify the wrong register or dependency.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q31 · p.21",
+    "source": {
+      "year": 2024,
+      "questionNumber": 31,
+      "page": 21,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set1-q14",
+    "subject": "Computer Organization and Architecture",
+    "topic": "Instructions and Processor Design",
+    "subtopic": "Addressing modes",
+    "conceptLabel": "Addressing modes",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Match each addressing mode in List I with a data element or an element of a data structure (in a high-level language) in List II:\n```\nList I                       List II\nP. Immediate                 1. Element of an array\nQ. Indirect                  2. Pointer\nR. Base with index           3. Element of a record\nS. Base with offset/displacement   4. Constant\n```",
+    "options": [
+      "P–4, Q–3, R–1, S–2",
+      "P–4, Q–2, R–1, S–3",
+      "P–1, Q–4, R–3, S–2",
+      "P–2, Q–3, R–1, S–4"
+    ],
+    "explanation": "Immediate addressing represents a literal, indirect addressing accesses through a pointer, indexed addressing naturally selects array elements, and base plus displacement selects a field at a fixed record offset.",
+    "sourceHint": "GATE CSE 2026, Set 1 · Q14 · p.11",
+    "source": {
+      "year": 2026,
+      "questionNumber": 14,
+      "page": 11,
+      "set": 1
+    },
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q18",
+    "subject": "Computer Organization and Architecture",
+    "topic": "I/O Interface",
+    "subtopic": "Interrupts",
+    "conceptLabel": "Interrupt handling",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Consider the following two statements about interrupt handling mechanisms in a CPU.\nS1: In non-vectored interrupt mechanism, it usually takes more time to start the Interrupt Service Routine (ISR) when compared to that in a vectored interrupt mechanism.\nS2: In daisy-chain interrupt mechanism, the CPU polls all the input devices individually to determine the source of the interrupt.\nWhich one of the following options is correct with respect to S1 and S2 ?",
+    "options": [
+      "Both S1 and S2 are true",
+      "Both S1 and S2 are false",
+      "S1 is true and S2 is false",
+      "S1 is false and S2 is true"
+    ],
+    "explanation": "Non-vectored handling requires identifying the source or resolving an ISR address in software. A daisy chain establishes priority through hardware propagation rather than requiring the CPU to poll each device individually.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q18 · p.15",
+    "source": {
+      "year": 2026,
+      "questionNumber": 18,
+      "page": 15,
+      "set": 2
+    },
+    "correctAnswers": [
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q43",
+    "subject": "Programming and Data Structures",
+    "topic": "Data Structures",
+    "subtopic": "Binary heaps",
+    "conceptLabel": "Maximum in a min-heap",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Easy",
+    "stem": "Consider a binary min-heap containing 105 distinct elements. Let k be the index (in the underlying array) of the maximum element stored in the heap. The number of possible values of k is",
+    "options": [
+      "53",
+      "52",
+      "27",
+      "1"
+    ],
+    "explanation": "With distinct keys, a maximum cannot have a child because that would require an even larger key. A complete binary heap with 105 nodes has 53 leaves, all possible locations for the maximum.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q43 · p.27",
+    "source": {
+      "year": 2024,
+      "questionNumber": 43,
+      "page": 27,
+      "set": 1
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q50",
+    "subject": "Programming and Data Structures",
+    "topic": "Data Structures",
+    "subtopic": "Queues",
+    "conceptLabel": "Stack then queue output",
+    "type": "MSQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "Consider a stack S and a queue Q. Both of them are initially empty and have the capacity to store ten elements each. The elements 1, 2, 3, 4, and 5 arrive one by one, in that order. When an element arrives, it is assigned either to S (pushed on S) or to Q (enqueued to Q). Once all the five elements are stored, the output is generated in two steps. First, stack S is emptied by popping all elements. Then queue Q is emptied by dequeueing all elements. The output obtained by following this process is 4 3 1 2 5.\nGiven the output, the objective is to predict whether an element was assigned to S or Q.\nWhich of the following options is/are possible valid assignment(s) of the elements?\nNote: In the options, the notation xS denotes that element x was assigned to S and yQ denotes that element y was assigned to Q.",
+    "options": [
+      "1S, 2Q, 3S, 4S, 5Q",
+      "1Q, 2Q, 3S, 4S, 5Q",
+      "1Q, 2Q, 3Q, 4S, 5S",
+      "1S, 2S, 3S, 4Q, 5Q"
+    ],
+    "explanation": "Elements assigned to the stack emerge in reverse arrival order, followed by the queue elements in arrival order. Both valid assignments form a decreasing prefix followed by the required increasing suffix; the others cannot generate the requested sequence.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q50 · p.36",
+    "source": {
+      "year": 2026,
+      "questionNumber": 50,
+      "page": 36,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A",
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2022-q13",
+    "subject": "Compiler Design",
+    "topic": "Front End",
+    "subtopic": "Parsing",
+    "conceptLabel": "LR and LALR parsing",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Which one of the following statements is TRUE?",
+    "options": [
+      "The LALR(1) parser for a grammar G cannot have reduce-reduce conflict if the LR(1) parser for G does not have reduce-reduce conflict.",
+      "Symbol table is accessed only during the lexical analysis phase.",
+      "Data flow analysis is necessary for run-time memory management.",
+      "LR(1) parsing is sufficient for deterministic context-free languages."
+    ],
+    "explanation": "Every deterministic context-free language admits a suitable grammar for LR parsing. Merging LR states to form LALR states can introduce reduce-reduce conflicts, and symbol table use extends far beyond lexical analysis.",
+    "sourceHint": "GATE CSE 2022 · Q13 · p.12",
+    "source": {
+      "year": 2022,
+      "questionNumber": 13,
+      "page": 12
+    },
+    "correctAnswers": [
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set1-q26",
+    "subject": "Compiler Design",
+    "topic": "Front End",
+    "subtopic": "Parsing",
+    "conceptLabel": "Bottom-up parsers",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Which of the following is/are Bottom-Up Parser(s)?",
+    "options": [
+      "Shift-reduce Parser",
+      "Predictive Parser",
+      "LL(1) Parser",
+      "LR Parser"
+    ],
+    "explanation": "Shift-reduce and LR parsers build a derivation from input symbols upward to the start symbol. Predictive and LL parsers proceed from the start symbol down.",
+    "sourceHint": "GATE CSE 2024, Set 1 · Q26 · p.17",
+    "source": {
+      "year": 2024,
+      "questionNumber": 26,
+      "page": 17,
+      "set": 1
+    },
+    "correctAnswers": [
+      "A",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q21",
+    "subject": "Compiler Design",
+    "topic": "Front End",
+    "subtopic": "Lexical analysis",
+    "conceptLabel": "Compiler phases",
+    "type": "MCQ",
+    "marks": 1,
+    "difficulty": "Easy",
+    "stem": "Consider the following two sets:\n```\nSet X                         Set Y\nP. Lexical Analyzer           1. Abstract Syntax Tree\nQ. Syntax Analyzer            2. Token\nR. Intermediate Code Generator   3. Parse Tree\nS. Code Optimizer             4. Constant Folding\n```\nWhich one of the following options is the CORRECT match from Set X to Set Y ?",
+    "options": [
+      "P – 4; Q – 1; R – 3; S – 2",
+      "P – 2; Q – 3; R – 1; S – 4",
+      "P – 2; Q – 1; R – 3; S – 4",
+      "P – 4; Q – 3; R – 2; S – 1"
+    ],
+    "explanation": "Lexical analysis creates tokens; syntax analysis creates a parse tree; abstract syntax trees can be used as intermediate representations; optimisation performs transformations such as constant folding.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q21 · p.15",
+    "source": {
+      "year": 2024,
+      "questionNumber": 21,
+      "page": 15,
+      "set": 2
+    },
+    "correctAnswers": [
+      "B"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q29",
+    "subject": "Compiler Design",
+    "topic": "Front End",
+    "subtopic": "Syntax-directed translation",
+    "conceptLabel": "Attribute evaluation",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Which of the following statements is/are FALSE?",
+    "options": [
+      "An attribute grammar is a syntax-directed definition (SDD) in which the functions in the semantic rules have no side effects",
+      "The attributes in a L-attributed definition cannot always be evaluated in a depth-first order",
+      "Synthesized attributes can be evaluated by a bottom-up parser as the input is parsed",
+      "All L-attributed definitions based on LR(1) grammar can be evaluated using a bottom-up parsing strategy"
+    ],
+    "explanation": "L-attributed definitions allow depth-first left-to-right evaluation. Inherited attributes may prevent a straightforward bottom-up evaluation even when the grammar is LR(1). Synthesised attributes fit bottom-up parsing, and pure attribute grammar functions have no side effects.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q29 · p.20",
+    "source": {
+      "year": 2024,
+      "questionNumber": 29,
+      "page": 20,
+      "set": 2
+    },
+    "correctAnswers": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q28",
+    "subject": "Computer Networks",
+    "topic": "Network Layer",
+    "subtopic": "IPv4 fragmentation",
+    "conceptLabel": "IPv4 fragmentation and reassembly",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Which of the following statements about IPv4 fragmentation is/are TRUE?",
+    "options": [
+      "The fragmentation of an IP datagram is performed only at the source of the datagram",
+      "The fragmentation of an IP datagram is performed at any IP router which finds that the size of the datagram to be transmitted exceeds the MTU",
+      "The reassembly of fragments is performed only at the destination of the datagram",
+      "The reassembly of fragments is performed at all intermediate routers along the path from the source to the destination"
+    ],
+    "explanation": "IPv4 permits an oversized datagram to be fragmented at an intermediate router when fragmentation is allowed. Only the destination reassembles the complete datagram. This assumes the don't-fragment flag does not prohibit fragmentation.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q28 · p.19",
+    "source": {
+      "year": 2024,
+      "questionNumber": 28,
+      "page": 19,
+      "set": 2
+    },
+    "correctAnswers": [
+      "B",
+      "C"
+    ]
+  },
+  {
+    "id": "gate-cs-2024-set2-q38",
+    "subject": "Computer Networks",
+    "topic": "Network Layer",
+    "subtopic": "CIDR notation",
+    "conceptLabel": "CIDR block size",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Easy",
+    "stem": "Which one of the following CIDR prefixes exactly represents the range of IP addresses 10.12.2.0 to 10.12.3.255?",
+    "options": [
+      "10.12.2.0/23",
+      "10.12.2.0/24",
+      "10.12.0.0/22",
+      "10.12.2.0/22"
+    ],
+    "explanation": "Two consecutive aligned /24 blocks combine into one /23, starting at an even third octet. The range covers exactly that 512-address block.",
+    "sourceHint": "GATE CSE 2024, Set 2 · Q38 · p.25",
+    "source": {
+      "year": 2024,
+      "questionNumber": 38,
+      "page": 25,
+      "set": 2
+    },
+    "correctAnswers": [
+      "A"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set1-q19",
+    "subject": "Computer Networks",
+    "topic": "Application Layer",
+    "subtopic": "HTTP",
+    "conceptLabel": "HTTP persistent connections",
+    "type": "MSQ",
+    "marks": 1,
+    "difficulty": "Medium",
+    "stem": "Which of the following statements is/are true with respect to the interaction of a web browser with a web server using HTTP 1.1?",
+    "options": [
+      "HTTP 1.1 facilitates downloading multiple objects of the same webpage over the same TCP connection, if the objects are stored in the same server",
+      "HTTP 1.1 facilitates downloading multiple objects of the same webpage over the same TCP connection, even if they are stored in different servers",
+      "HTTP 1.1 facilitates sending a request for downloading one object without waiting for a previously requested object to be downloaded completely",
+      "HTTP 1.1 facilitates downloading multiple webpages on the same server to be downloaded over a single TCP connection"
+    ],
+    "explanation": "HTTP/1.1 allows multiple requests for resources and pages on a persistent same-server connection. Pipelining can send additional requests before the earlier response completes. Different servers ordinarily require separate connections.",
+    "sourceHint": "GATE CSE 2026, Set 1 · Q19 · p.15",
+    "source": {
+      "year": 2026,
+      "questionNumber": 19,
+      "page": 15,
+      "set": 1
+    },
+    "correctAnswers": [
+      "A",
+      "C",
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set2-q43",
+    "subject": "Computer Networks",
+    "topic": "Data Link Layer",
+    "subtopic": "Error detection",
+    "conceptLabel": "CRC remainder",
+    "type": "MCQ",
+    "marks": 2,
+    "difficulty": "Medium",
+    "stem": "Consider the transmission of data bits 110001011 over a link that uses Cyclic Redundancy Check (CRC) code for error detection. If the generator bit pattern is given to be 1001, which one of the following options shows the remainder bit pattern appended to the data bits before transmission?",
+    "options": [
+      "011",
+      "101",
+      "000",
+      "100"
+    ],
+    "explanation": "The generator is x cubed plus one, so x cubed is congruent to one modulo the generator over GF(2). Appending three zeros does not change the remainder. XOR the three consecutive three-bit blocks to obtain binary 100.",
+    "sourceHint": "GATE CSE 2026, Set 2 · Q43 · p.30",
+    "source": {
+      "year": 2026,
+      "questionNumber": 43,
+      "page": 30,
+      "set": 2
+    },
+    "correctAnswers": [
+      "D"
+    ]
+  },
+  {
+    "id": "gate-cs-2026-set1-q44",
+    "subject": "Computer Networks",
+    "topic": "Transport Layer",
+    "subtopic": "TCP congestion control",
+    "type": "MCQ",
+    "marks": 2,
+    "conceptLabel": "Slow-start growth",
+    "explanation": "Using the textbook initial congestion window of one segment, each RTT doubles the window while below the threshold. After ten rounds 1023 segments have been initiated; the next round covers segment 2000. The official choice assumes this starting-window convention. Assumes the initial congestion window is 1 segment.",
+    "difficulty": "Medium",
+    "stem": "A TCP sender successfully establishes a connection with a TCP receiver and starts the transmission of segments. The TCP congestion control mechanism’s slow-start threshold is set to 10000 segments. Assume that the round-trip time is fixed at 1 millisecond. Assume that the sender always has data to send, the segments are numbered from 1, and no segment is lost. Let t denote the time (in milliseconds) at which the transmission of segment number 2000 starts.\nWhich one of the following options is correct?",
+    "options": [
+      "9 ≤ t < 10",
+      "10 ≤ t < 11",
+      "11 ≤ t < 12",
+      "12 ≤ t < 13"
+    ],
+    "correctAnswers": [
+      "B"
+    ],
+    "sourceHint": "GATE CSE 2026, Set 1 · Q44 · p.33",
+    "source": {
+      "year": 2026,
+      "set": 1,
+      "questionNumber": 44,
+      "page": 33
+    }
+  },
+  {
+    "id": "gate-cs-2026-set1-q37",
+    "subject": "Digital Logic",
+    "topic": "Circuits",
+    "subtopic": "Sequential circuits",
+    "type": "MCQ",
+    "marks": 2,
+    "conceptLabel": "Saturating counter",
+    "explanation": "For a D flip-flop, each D input equals the corresponding next-state bit. Evaluating the expressions for the eight rows gives the supplied next-state table only for option B.",
+    "difficulty": "Medium",
+    "stem": "Consider a 2-bit saturating up/down counter that performs the saturating up count when the input P is 0, and the saturating down count when P is 1. The Next State table of the counter is as shown. The counter is built as a synchronous sequential circuit using D flip-flops.\n```\nP   Q₁  Q₀  Q₁⁺ Q₀⁺\n0   0   0   0   1\n0   0   1   1   0\n0   1   0   1   1\n0   1   1   1   1\n1   0   0   0   0\n1   0   1   0   0\n1   1   0   0   1\n1   1   1   1   0\n```\nWhich one of the following options corresponds to the expressions for the inputs of the D flip-flops, D₁ and D₀?",
+    "options": [
+      "D₁ = P Q₁ + <bar>P</bar> Q₀ + Q₁ Q₀; D₀ = P Q₀ + <bar>P</bar> Q₁ + Q₁ <bar>Q₀</bar>",
+      "D₁ = <bar>P</bar> Q₁ + <bar>P</bar> Q₀ + Q₁ Q₀; D₀ = <bar>P</bar> <bar>Q₀</bar> + <bar>P</bar> Q₁ + Q₁ <bar>Q₀</bar>",
+      "D₁ = P <bar>Q₁</bar> + <bar>P</bar> Q₀ + Q₁ Q₀; D₀ = <bar>P</bar> Q₀ + <bar>P</bar> Q₁ + Q₁ <bar>Q₀</bar>",
+      "D₁ = P <bar>Q₁</bar> + <bar>P</bar> Q₀ + Q₁ Q₀; D₀ = P <bar>Q₀</bar> + <bar>P</bar> Q₁ + Q₁ <bar>Q₀</bar>"
+    ],
+    "correctAnswers": [
+      "B"
+    ],
+    "sourceHint": "GATE CSE 2026, Set 1 · Q37 · p.26",
+    "source": {
+      "year": 2026,
+      "set": 1,
+      "questionNumber": 37,
+      "page": 26
+    }
+  }
+]

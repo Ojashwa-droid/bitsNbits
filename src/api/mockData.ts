@@ -36,7 +36,7 @@ export const MOCK_UNINVITED_USER: AuthUser = {
 export const SEED_QUESTIONS: Question[] = [
   {
     id: 'dbms-01',
-    subject: 'DBMS',
+    subject: 'Databases',
     topic: 'Normalization',
     type: 'MCQ',
     difficulty: 'Medium',
@@ -48,7 +48,7 @@ export const SEED_QUESTIONS: Question[] = [
   },
   {
     id: 'dbms-02',
-    subject: 'DBMS',
+    subject: 'Databases',
     topic: 'Normalization',
     type: 'MSQ',
     difficulty: 'Hard',
@@ -60,7 +60,7 @@ export const SEED_QUESTIONS: Question[] = [
   },
   {
     id: 'dbms-03',
-    subject: 'DBMS',
+    subject: 'Databases',
     topic: 'Normalization',
     type: 'MCQ',
     difficulty: 'Medium',
@@ -77,7 +77,7 @@ export const SEED_QUESTIONS: Question[] = [
   },
   {
     id: 'dbms-04',
-    subject: 'DBMS',
+    subject: 'Databases',
     topic: 'Transactions',
     type: 'MCQ',
     difficulty: 'Medium',
@@ -94,7 +94,7 @@ export const SEED_QUESTIONS: Question[] = [
   },
   {
     id: 'dbms-05',
-    subject: 'DBMS',
+    subject: 'Databases',
     topic: 'Transactions',
     type: 'MSQ',
     difficulty: 'Hard',
@@ -111,7 +111,7 @@ export const SEED_QUESTIONS: Question[] = [
   },
   {
     id: 'dbms-06',
-    subject: 'DBMS',
+    subject: 'Databases',
     topic: 'Transactions',
     type: 'MCQ',
     difficulty: 'Easy',
@@ -123,7 +123,7 @@ export const SEED_QUESTIONS: Question[] = [
   },
   {
     id: 'dbms-07',
-    subject: 'DBMS',
+    subject: 'Databases',
     topic: 'Indexing',
     type: 'MCQ',
     difficulty: 'Medium',
@@ -135,7 +135,7 @@ export const SEED_QUESTIONS: Question[] = [
   },
   {
     id: 'dbms-08',
-    subject: 'DBMS',
+    subject: 'Databases',
     topic: 'Indexing',
     type: 'MSQ',
     difficulty: 'Medium',
@@ -152,7 +152,7 @@ export const SEED_QUESTIONS: Question[] = [
   },
   {
     id: 'dbms-09',
-    subject: 'DBMS',
+    subject: 'Databases',
     topic: 'SQL',
     type: 'MCQ',
     difficulty: 'Medium',
@@ -164,7 +164,7 @@ export const SEED_QUESTIONS: Question[] = [
   },
   {
     id: 'dbms-10',
-    subject: 'DBMS',
+    subject: 'Databases',
     topic: 'SQL',
     type: 'MSQ',
     difficulty: 'Hard',
@@ -181,7 +181,7 @@ export const SEED_QUESTIONS: Question[] = [
   },
   {
     id: 'dbms-11',
-    subject: 'DBMS',
+    subject: 'Databases',
     topic: 'Relational Algebra',
     type: 'MCQ',
     difficulty: 'Easy',
@@ -198,7 +198,7 @@ export const SEED_QUESTIONS: Question[] = [
   },
   {
     id: 'dbms-12',
-    subject: 'DBMS',
+    subject: 'Databases',
     topic: 'Relational Algebra',
     type: 'MSQ',
     difficulty: 'Hard',
